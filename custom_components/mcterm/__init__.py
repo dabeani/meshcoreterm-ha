@@ -12,7 +12,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
 from .hub import McTermConfigEntry, McTermHub
-from .panel import async_setup_panel, async_update_panel
+from .panel import async_setup_panel
 
 PLATFORMS = [
     Platform.BINARY_SENSOR,
@@ -60,7 +60,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: McTermConfigEntry) -> bo
     """Set up one board."""
     entry.runtime_data = hub = McTermHub(hass, entry)
     await hub.start()
-    await async_update_panel(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
@@ -75,4 +74,3 @@ async def async_unload_entry(hass: HomeAssistant, entry: McTermConfigEntry) -> b
 async def async_remove_entry(hass: HomeAssistant, entry: McTermConfigEntry) -> None:
     """Delete the saved messages of a removed board."""
     await McTermHub(hass, entry).remove_store()
-    await async_update_panel(hass)

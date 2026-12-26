@@ -7,24 +7,14 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlowWithReload
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_PIN
-from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import (
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
-    SelectSelector,
-    SelectSelectorConfig,
-    TextSelector,
-    TextSelectorConfig,
-    TextSelectorType,
-)
+from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .client import BrowserFirst, InvalidPin, LinkDisabled, McTermError, probe
-from .const import CONF_KEEP, CONF_SHARE, DEFAULT_KEEP, DOMAIN, KEEP_MAX, KEEP_MIN, SHARE_ADMIN, SHARES
+from .const import DOMAIN
 
 PIN = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -37,12 +27,6 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._host = ""
         self._name = ""
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> McTermOptionsFlow:
-        """Settings of a board that live in Home Assistant."""
-        return McTermOptionsFlow()
 
     async def _check(self, host: str, pin: str, errors: dict[str, str]) -> dict[str, str] | None:
         try:
@@ -139,27 +123,4 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
                 {CONF_HOST: entry.data[CONF_HOST]},
             ),
             errors=errors,
-        )
-
-
-class McTermOptionsFlow(OptionsFlowWithReload):
-    """How many messages are kept, and who may use the page."""
-
-    async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """The one form."""
-        if user_input is not None:
-            return self.async_create_entry(data={**user_input, CONF_KEEP: int(user_input[CONF_KEEP])})
-        options = self.config_entry.options
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_KEEP, default=options.get(CONF_KEEP, DEFAULT_KEEP)): NumberSelector(
-                        NumberSelectorConfig(min=KEEP_MIN, max=KEEP_MAX, step=50, mode=NumberSelectorMode.BOX)
-                    ),
-                    vol.Required(CONF_SHARE, default=options.get(CONF_SHARE, SHARE_ADMIN)): SelectSelector(
-                        SelectSelectorConfig(options=SHARES, translation_key="share")
-                    ),
-                }
-            ),
         )
