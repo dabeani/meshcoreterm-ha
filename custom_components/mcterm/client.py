@@ -105,12 +105,21 @@ class McTermClient:
         """Logged in and all sections loaded."""
         return self.ready.is_set()
 
+    @property
+    def url(self) -> str:
+        """Address of the board's WebUI."""
+        return f"http://{self.host}"
+
+    async def new_token(self) -> str:
+        """Log in once more, for the WebUI shown in Home Assistant."""
+        return await self._login()
+
     # --- session -------------------------------------------------------------------------------------------------
 
     async def _login(self) -> str:
         try:
             async with self._session.post(
-                f"http://{self.host}/api/login",
+                f"{self.url}/api/login",
                 data={"u": "admin", "p": self._pin},
                 timeout=aiohttp.ClientTimeout(total=15),
             ) as response:
@@ -151,7 +160,7 @@ class McTermClient:
             self._token = await self._login()
         try:
             async with self._session.ws_connect(
-                f"http://{self.host}/ws", max_msg_size=0, timeout=aiohttp.ClientWSTimeout(ws_close=3)
+                f"{self.url}/ws", max_msg_size=0, timeout=aiohttp.ClientWSTimeout(ws_close=3)
             ) as ws:
                 self._ws = ws
                 asked = False

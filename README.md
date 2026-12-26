@@ -62,7 +62,7 @@ connected sensors. Buttons send an advert or mark everything as read. Only what 
 
 ### MC-Term in the side bar
 
-Chat, contacts, map, sensors and settings on one page. With several devices you choose one at the top.
+Chat, contacts, map, sensors, settings and the device's own WebUI on one page. With several devices you choose one at the top.
 
 **Chat:** every name has its own colour, also where it is mentioned. Home Assistant remembers the colour as long as it keeps
 one of that person's messages. A click on a picture with initials starts a reply.
@@ -89,6 +89,13 @@ back from the device.
 
 ![Settings](docs/images/settings.png)
 
+**WebUI:** the web interface of the device itself, complete with every page and setting. Home Assistant hands it on, so it
+also works from outside your home network. Only administrators see it. With HA Access = Full you are logged in at once,
+otherwise it asks for the PIN. It counts as a browser: small devices without extra memory pause the rest of the MC-Term
+page while it is open.
+
+![WebUI of the device](docs/images/webui.png)
+
 **On the phone** the page adapts to the small screen:
 
 <img src="docs/images/phone.png" alt="Direct messages on a phone" width="300">
@@ -103,7 +110,7 @@ to read and write. This is set per device and includes direct messages. Settings
 ### On your own dashboard
 
 The page is in the side bar, not in the list of dashboards. To have it on a dashboard: open the dashboard, **Edit > Add
-card**, search for **MC-Term**. Device, first view (chat, contacts, map, sensors, settings) and height can be chosen. Users see the
+card**, search for **MC-Term**. Device, first view (chat, contacts, map, sensors, settings, WebUI) and height can be chosen. Users see the
 content only if the page is open for them, see above. In YAML:
 
 ```yaml
@@ -146,7 +153,8 @@ Choose it on the device under **Mgmt > UI > HA Access**:
 | Chat | yes | yes | no |
 | Full (default) | yes | yes | yes |
 
-Radio settings, device name, passwords, keys, WiFi, backups and firmware updates always stay on the device and its WebUI.
+Radio settings, device name, passwords, keys, WiFi, backups and firmware updates are only in the WebUI, also when you open it
+in Home Assistant.
 
 ## Good to know
 

@@ -29,6 +29,7 @@ from .const import (
 )
 from .hub import McTermHub
 from .settings import BY_KEY, SETTINGS
+from .webui import async_setup_webui
 
 CONTACT_FIELDS = ("pubKey", "name", "type", "typeText", "favorite", "hops", "advHops", "lastmod", "gps")
 
@@ -39,6 +40,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
         [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "www"), cache_headers=False)]
     )
     frontend.add_extra_js_url(hass, await _module_url(hass))
+    async_setup_webui(hass)
     await async_update_panel(hass)
     for command in (ws_boards, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_advert, ws_channel, ws_options):
         websocket_api.async_register_command(hass, command)

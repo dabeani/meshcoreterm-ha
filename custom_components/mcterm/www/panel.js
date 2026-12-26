@@ -10,7 +10,7 @@ const T = {
     nopos: "No contact has a position.", advert: "Send advert", zero: "Zero hop", flood: "Flood", open: "Open device page", reply: "Reply", newest: "Newest messages", older: "Show older messages", unread: "New messages",
     today: "Today", yesterday: "Yesterday", you: "You", nothing: "Nothing found",
     more: "{n} more: use the search", delivered: "Delivered", pending: "Pending", failed: "Not delivered", heard: "Last heard", menu: "Menu", device: "Device",
-    tsensors: "Sensors", nosens: "This device reports no sensor values.", status: "Status", h3: "3 hours", h24: "24 hours", h168: "7 days", collecting: "No history yet", since: "since", history: "Show history", addch: "Add channel", kindtag: "Open (#)", kindpriv: "Private", chname: "Name", tagHint: "Everybody who adds the same #name reads along.", privHint: "Only devices with the same key can read it. Leave the key empty for a new one; you find it on the device or in its WebUI under Share.",
+    tsensors: "Sensors", nosens: "This device reports no sensor values.", status: "Status", h3: "3 hours", h24: "24 hours", h168: "7 days", collecting: "No history yet", webui: "WebUI", loading: "Loading…", since: "since", history: "Show history", addch: "Add channel", kindtag: "Open (#)", kindpriv: "Private", chname: "Name", tagHint: "Everybody who adds the same #name reads along.", privHint: "Only devices with the same key can read it. Leave the key empty for a new one; you find it on the device or in its WebUI under Share.",
     key: "Key (optional)", region: "Region", defreg: "Default region", noreg: "None", unscoped: "Unscoped (all repeaters)", add: "Add", cancel: "Cancel", close: "Close", del: "Delete channel", delask: "Delete {n} with all its messages, also on the device?", manage: "Channel settings",
     regions: "Regions", regionHint: "Repeaters pass a message on only if they serve its region. Without a region every repeater may.", newreg: "New region, e.g. at", delreg: "Remove", restore: "Add Public again", keep: "Messages to keep", keepHint: "In Home Assistant, for this device. The oldest go first. A name keeps its colour as long as one of its messages is kept.",
     share: "Who may use this page", shareHint: "Direct messages are included. Settings stay with administrators.", admin: "Administrators only", shareread: "All users, read only", sharewrite: "All users, read and write" },
@@ -23,7 +23,7 @@ const T = {
     nopos: "Kein Kontakt hat eine Position.", advert: "Advert senden", zero: "Zero Hop", flood: "Flood", open: "Geräteseite öffnen", reply: "Antworten", newest: "Neueste Nachrichten", older: "Ältere Nachrichten zeigen", unread: "Neue Nachrichten",
     today: "Heute", yesterday: "Gestern", you: "Du", nothing: "Nichts gefunden",
     more: "{n} weitere: Suche verwenden", delivered: "Zugestellt", pending: "Ausstehend", failed: "Nicht zugestellt", heard: "Zuletzt gehört", menu: "Menü", device: "Gerät",
-    tsensors: "Sensoren", nosens: "Dieses Gerät meldet keine Sensorwerte.", status: "Status", h3: "3 Stunden", h24: "24 Stunden", h168: "7 Tage", collecting: "Noch kein Verlauf", since: "seit", history: "Verlauf zeigen", addch: "Kanal hinzufügen", kindtag: "Offen (#)", kindpriv: "Privat", chname: "Name", tagHint: "Jeder, der denselben #Namen hinzufügt, liest mit.", privHint: "Nur Geräte mit demselben Schlüssel können mitlesen. Ohne Schlüssel wird ein neuer erzeugt; du findest ihn am Gerät oder in dessen WebUI unter Share.",
+    tsensors: "Sensoren", nosens: "Dieses Gerät meldet keine Sensorwerte.", status: "Status", h3: "3 Stunden", h24: "24 Stunden", h168: "7 Tage", collecting: "Noch kein Verlauf", webui: "WebUI", loading: "Wird geladen…", since: "seit", history: "Verlauf zeigen", addch: "Kanal hinzufügen", kindtag: "Offen (#)", kindpriv: "Privat", chname: "Name", tagHint: "Jeder, der denselben #Namen hinzufügt, liest mit.", privHint: "Nur Geräte mit demselben Schlüssel können mitlesen. Ohne Schlüssel wird ein neuer erzeugt; du findest ihn am Gerät oder in dessen WebUI unter Share.",
     key: "Schlüssel (optional)", region: "Region", defreg: "Standardregion", noreg: "Keine", unscoped: "Ohne Region (alle Repeater)", add: "Hinzufügen", cancel: "Abbrechen", close: "Schließen", del: "Kanal löschen", delask: "{n} mit allen Nachrichten löschen, auch am Gerät?", manage: "Kanaleinstellungen",
     regions: "Regionen", regionHint: "Repeater leiten eine Nachricht nur weiter, wenn sie deren Region bedienen. Ohne Region darf es jeder Repeater.", newreg: "Neue Region, z. B. at", delreg: "Entfernen", restore: "Public wieder hinzufügen", keep: "Nachrichten behalten", keepHint: "In Home Assistant, für dieses Gerät. Die ältesten fallen zuerst weg. Ein Name behält seine Farbe, solange eine seiner Nachrichten da ist.",
     share: "Wer diese Seite nutzen darf", shareHint: "Direktnachrichten sind eingeschlossen. Einstellungen bleiben bei den Administratoren.", admin: "Nur Administratoren", shareread: "Alle Benutzer, nur lesen", sharewrite: "Alle Benutzer, lesen und schreiben" },
@@ -57,6 +57,7 @@ nav ha-icon{--mdc-icon-size:18px;display:flex}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:var(--secondary-background-color);font-size:12px;color:var(--soft);white-space:nowrap;--mdc-icon-size:16px}
 .info .ver{overflow:hidden;text-overflow:ellipsis;display:block}
 main{flex:1;min-height:0;display:flex}
+iframe{flex:1;border:0;width:100%;height:100%;background:#0d1118}
 .list{width:320px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel)}
 .scroll{flex:1;overflow-y:auto;padding:0 8px 12px}
 .find{display:flex;align-items:center;gap:4px;padding:12px 12px 4px}
@@ -170,8 +171,9 @@ const ic = (name) => el("ha-icon", { icon: "mdi:" + name });
 const ibtn = (icon, title, onclick, cls = "") => el("button", { type: "button", className: "ibtn " + cls, title, ariaLabel: title, onclick }, ic(icon));
 const TYPE = { 1: "companions", 2: "repeaters", 3: "rooms", 4: "sensors" };
 const TYPE_ICON = { 1: "account", 2: "access-point", 3: "forum", 4: "thermometer" };
-const TABS = { chat: "message-text", contacts: "account-group", map: "map", sensors: "chart-line", settings: "cog" };
+const TABS = { chat: "message-text", contacts: "account-group", map: "map", sensors: "chart-line", settings: "cog", webui: "monitor-dashboard" };
 const TAB_NAME = { sensors: "tsensors" };  // "sensors" is the contact type
+const ADMIN = ["settings", "webui"];
 const SENSOR = { "°C": ["thermometer", 25], "%": ["water-percent", 230], hPa: ["gauge", 290], V: ["lightning-bolt", 85], mA: ["current-dc", 60], A: ["current-dc", 60], mW: ["flash", 60], W: ["flash", 60], ppm: ["molecule-co2", 150], lx: ["white-balance-sunny", 95], m: ["image-filter-hdr", 180] };
 const PAGE = 200;
 // 24 hues; neighbours in number are far apart, neighbours in hue differ in brightness.
@@ -267,7 +269,7 @@ class McTermPanel extends HTMLElement {
     else if (this.tab === "settings" && (structural || e.what.includes("settings") || e.what.includes("channels")) && !this.shadowRoot.activeElement?.closest?.(".set")) this.renderSettings();
   }
 
-  render() { if (this.tab === "settings" && this.board && !this.board.admin) this.tab = "chat"; this.renderHead(); this.renderMain(); }
+  render() { if (ADMIN.includes(this.tab) && this.board && !this.board.admin) this.tab = "chat"; this.renderHead(); this.renderMain(); }
   renderHead() {
     const b = this.board;
     const menu = ibtn("menu", this.t("menu"), () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })), "menu");
@@ -275,7 +277,7 @@ class McTermPanel extends HTMLElement {
     const fixed = !!this.config?.device || this.boards.length < 2;
     const pick = el("select", { disabled: fixed, ariaLabel: this.t("device"), onchange: (e) => { localStorage.mctermBoard = this.entry = e.target.value; this.sel = null; this.load(); } },
       ...this.boards.map((x) => el("option", { value: x.entry_id, textContent: x.name, selected: x.entry_id === this.entry })));
-    const tabs = Object.keys(TABS).filter((k) => k !== "settings" || b.admin).map((k) =>
+    const tabs = Object.keys(TABS).filter((k) => !ADMIN.includes(k) || b.admin).map((k) =>
       el("button", { type: "button", className: this.tab === k ? "on" : "", onclick: () => { this.tab = k; this.render(); } }, ic(TABS[k]), el("span", { textContent: this.t(TAB_NAME[k] || k) })));
     this.head.replaceChildren(menu,
       el("div", { className: "dev" }, el("span", { className: "logo" }, ic("radio-handheld")), el("div", { style: "min-width:0" }, pick,
@@ -296,7 +298,29 @@ class McTermPanel extends HTMLElement {
     } else if (this.tab === "contacts") this.renderContacts();
     else if (this.tab === "map") this.renderMap();
     else if (this.tab === "sensors") this.renderSensors();
+    else if (this.tab === "webui") this.renderWebUi();
     else this.renderSettings();
+  }
+
+  // --- the web interface of the device itself, handed on by Home Assistant ---
+  async renderWebUi() {
+    const id = this.entry, key = "mctermWebUi-" + id;
+    this.main.className = "web";
+    this.main.replaceChildren(el("div", { className: "hint" }, ic("monitor-dashboard"), this.t("loading")));
+    let got;
+    try { got = await this.ws("webui", { entry_id: id }); } catch (e) { return this.fail(e); }
+    if (this.tab !== "webui" || this.entry !== id) return;
+    const frame = el("iframe", { title: "WebUI", allow: "clipboard-write; fullscreen" });
+    frame.setAttribute("sandbox", got.sandbox);
+    frame.name = localStorage[key] || "";
+    frame.src = got.url;
+    const keep = (e) => {
+      if (!frame.isConnected) return window.removeEventListener("message", keep);
+      if (e.source !== frame.contentWindow || e.data?.mcterm !== "storage") return;
+      try { localStorage[key] = JSON.stringify(e.data.data); } catch (_) { /* storage of the browser is full */ }
+    };
+    window.addEventListener("message", keep);
+    this.main.replaceChildren(frame);
   }
 
   // --- names and colours ---
