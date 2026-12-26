@@ -2,6 +2,7 @@
   "domain": "mcterm",
   "name": "MC-Term",
   "after_dependencies": ["recorder"],
+  "categories": ["messaging_notifications"],
   "codeowners": ["@dabeani"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api", "zeroconf"],
