@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from homeassistant.components.notify import NotifyEntity
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
-from .const import ACCESS_CHAT
+from .const import ACCESS_CHAT, DOMAIN
 from .entity import McTermEntity
 from .hub import McTermConfigEntry, McTermHub
 
@@ -19,11 +20,19 @@ async def async_setup_entry(
     """Add an entity for every channel, also for channels added later."""
     hub = entry.runtime_data
     known: set[str] = set()
+    registry = er.async_get(hass)
 
     @callback
     def discover(what: set[str] | None = None) -> None:
+        if not hub.connected:
+            return
+        now = {c["name"] for c in hub.client.channels}
+        for name in known - now:  # deleted on the board: its entity goes too
+            known.discard(name)
+            if entity_id := registry.async_get_entity_id("notify", DOMAIN, McTermChannelNotify(hub, name).unique_id or ""):
+                registry.async_remove(entity_id)
         names = [c["name"] for c in hub.client.channels if c["name"] not in known]
-        if hub.connected and names:
+        if names:
             known.update(names)
             async_add_entities(McTermChannelNotify(hub, name) for name in names)
 

@@ -95,6 +95,8 @@ class McTermClient:
         self.node: dict[str, Any] = {}
         self.ui: dict[str, Any] = {}
         self.channels: list[dict[str, Any]] = []
+        self.regions: list[str] = []
+        self.default_scope = ""
         self.contacts: dict[str, dict[str, Any]] = {}
         self.tele: dict[str, Any] = {}
 
@@ -329,6 +331,8 @@ class McTermClient:
             self.ui.update({k: v for k, v in (payload.get("ui") or {}).items() if k in KEEP_UI})
         elif key == "channels":
             self.channels = [c for c in payload.get("channels", []) if c.get("name")]
+            self.regions = [r["name"] for r in payload.get("regions", []) if r.get("name")]
+            self.default_scope = str(payload.get("defaultScope") or "")
         elif key == "tele":
             self.tele.update(payload)
         elif key == "contacts":

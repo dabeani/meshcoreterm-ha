@@ -62,7 +62,10 @@ connected sensors. Buttons send an advert or mark everything as read. Only what 
 
 ### MC-Term in the side bar
 
-Chat, contacts, map and settings on one page, for administrators only. With several devices you choose one at the top.
+Chat, contacts, map, sensors and settings on one page. With several devices you choose one at the top.
+
+**Chat:** every name has its own colour, also where it is mentioned. Home Assistant remembers the colour as long as it keeps
+one of that person's messages. A click on a picture with initials starts a reply.
 
 **Contacts** with search and filter by type:
 
@@ -73,6 +76,15 @@ internet access for them.
 
 ![Map](docs/images/map.png)
 
+**Sensors:** the values of the sensors connected to the device and its battery, each with a curve over 3 hours, 24 hours or
+7 days. The curves come from what Home Assistant recorded, so they start on the day you add the device.
+
+![Sensors](docs/images/sensors.png)
+
+**Channels and regions:** administrators add a channel with the **+** in the chat (open with #, or private with a new or a
+shared key), choose its region and delete it again. The list of regions is in the settings. Keys of channels are never read
+back from the device.
+
 **Settings** for everyday use: display, sounds, GPS, adverts and message handling.
 
 ![Settings](docs/images/settings.png)
@@ -82,6 +94,23 @@ internet access for them.
 <img src="docs/images/phone.png" alt="Direct messages on a phone" width="300">
 
 *All names, messages and positions in the pictures are invented.*
+
+### Who may use the page
+
+At first only administrators see it. **MC-Term > Settings > Who may use this page** opens it for all users, to read only or
+to read and write. This is set per device and includes direct messages. Settings of the device stay with administrators.
+
+### On your own dashboard
+
+The page is in the side bar, not in the list of dashboards. To have it on a dashboard: open the dashboard, **Edit > Add
+card**, search for **MC-Term**. Device, first view (chat, contacts, map, sensors, settings) and height can be chosen. Users see the
+content only if the page is open for them, see above. In YAML:
+
+```yaml
+type: custom:mcterm-card
+view: chat
+height: 600
+```
 
 ### Automations
 
@@ -111,7 +140,7 @@ Everything you send goes out over the air: keep automations short and rare, the 
 
 Choose it on the device under **Mgmt > UI > HA Access**:
 
-| HA Access | See values and messages | Send messages, mark read | Change settings, send an advert |
+| HA Access | See values and messages | Send messages, mark read | Change settings, channels and regions, send an advert |
 |---|---|---|---|
 | Read | yes | no | no |
 | Chat | yes | yes | no |
@@ -121,8 +150,8 @@ Radio settings, device name, passwords, keys, WiFi, backups and firmware updates
 
 ## Good to know
 
-- Home Assistant keeps the last 2000 messages per device; messages that arrived while it was off are fetched when it
-  reconnects, as far as the device still has them. Removing the device in Home Assistant deletes this history.
+- Home Assistant keeps the last 1000 messages per device; change it from 50 to 5000 under **MC-Term > Settings > Messages to
+  keep**. The oldest go first. Messages that arrived while it was off are fetched when it reconnects, as far as the device still has them. Removing the device in Home Assistant deletes this history.
 - It uses one connection of the WebUI. A board without extra memory (Cardputer-Adv, Heltec V3) has no room for both: while its
   WebUI is open in a browser, Home Assistant shows the device as not connected; it reconnects by itself about a minute later.
 - The PIN and the messages travel unencrypted in your network, as with the WebUI. Use it only in a network you trust.

@@ -226,5 +226,29 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MC-Term",
+        "data": {
+          "keep_messages": "Nachrichten behalten",
+          "share": "Wer die MC-Term-Seite nutzen darf"
+        },
+        "data_description": {
+          "keep_messages": "Je Gerät. Die ältesten Nachrichten fallen zuerst weg; ein Name behält seine Farbe, solange eine seiner Nachrichten da ist.",
+          "share": "Direktnachrichten sind eingeschlossen. Einstellungen des Geräts bleiben bei den Administratoren."
+        }
+      }
+    }
+  },
+  "selector": {
+    "share": {
+      "options": {
+        "admin": "Nur Administratoren",
+        "read": "Alle Benutzer, nur lesen",
+        "write": "Alle Benutzer, lesen und schreiben"
+      }
+    }
   }
 }

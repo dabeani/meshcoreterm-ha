@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+from collections import Counter
 from collections.abc import Callable
 import hashlib
 import logging
@@ -12,14 +14,27 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PIN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
-from homeassistant.util import dt as dt_util
+from homeassistant.util import dt as dt_util, slugify
 
 from .client import CommandError, McTermClient, McTermError
-from .const import ACCESS_CHAT, ACCESS_FULL, DOMAIN, EVENT_MESSAGE, HISTORY_LIMIT, MAX_TEXT
+from .const import (
+    ACCESS_CHAT,
+    ACCESS_FULL,
+    COLORS,
+    CONF_KEEP,
+    CONF_SHARE,
+    DEFAULT_KEEP,
+    DOMAIN,
+    EVENT_MESSAGE,
+    MAX_NAME,
+    MAX_REGION,
+    MAX_TEXT,
+    SHARE_ADMIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -33,6 +48,15 @@ def _number(value: Any) -> float | None:
         return None
 
 
+def _channel_key(key: str) -> str | None:
+    """The channel key as the board takes it (base64); None if it is not a key. Hex is accepted too."""
+    try:
+        raw = bytes.fromhex(key) if len(key) in (32, 64) else base64.b64decode(key, validate=True)
+    except ValueError:
+        return None
+    return base64.b64encode(raw).decode() if len(raw) in (16, 32) else None
+
+
 class McTermHub:
     """Everything Home Assistant knows about one board."""
 
@@ -42,7 +66,12 @@ class McTermHub:
         self.id: str = entry.unique_id or entry.entry_id
         self.signal = f"{DOMAIN}_{entry.entry_id}"
         self.history: dict[str, dict[str, Any]] = {}
-        self.listeners: set[Callable[[dict[str, Any]], None]] = set()
+        self.colors: dict[str, int] = {}  # name -> colour, kept as long as one of its messages is
+        self._cut = 0  # time of the newest message dropped by the limit: the board may still list older ones
+        # Open pages survive a reload of the entry: the next hub finds them here.
+        self.listeners: set[Callable[[McTermHub, dict[str, Any]], None]] = hass.data.setdefault(DOMAIN, {}).setdefault(
+            entry.entry_id, set()
+        )
         self.last_message: dict[str, Any] | None = None
         self.boot_time = None
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
@@ -68,6 +97,9 @@ class McTermHub:
         self._first_load = stored is None
         for message in (stored or {}).get("messages", []):
             self.history[message["id"]] = message
+        self.colors = (stored or {}).get("colors", {})
+        self._cut = (stored or {}).get("cut", 0)
+        self._trim()
         self._task = self.entry.async_create_background_task(self.hass, self.client.run(), f"mcterm {self.client.host}")
 
     async def stop(self) -> None:
@@ -84,7 +116,7 @@ class McTermHub:
 
     @callback
     def _data(self) -> dict[str, Any]:
-        return {"messages": list(self.history.values())}
+        return {"messages": list(self.history.values()), "colors": self.colors, "cut": self._cut}
 
     @callback
     def _save(self) -> None:
@@ -105,6 +137,16 @@ class McTermHub:
         return int(self.client.ui.get("ha_access", ACCESS_FULL))
 
     @property
+    def keep(self) -> int:
+        """How many messages Home Assistant keeps for this board."""
+        return int(self.entry.options.get(CONF_KEEP, DEFAULT_KEEP))
+
+    @property
+    def share(self) -> str:
+        """Who may use the board's page besides administrators."""
+        return str(self.entry.options.get(CONF_SHARE, SHARE_ADMIN))
+
+    @property
     def battery(self) -> int | None:
         """Percent, the same calculation as on the board (3.2 V empty, its own Battery 100% value full)."""
         millivolts = int(self.client.status.get("battMv") or 0)
@@ -117,6 +159,30 @@ class McTermHub:
     def position(self) -> tuple[float, float] | None:
         lat, lon = _number(self.client.status.get("selfLat")), _number(self.client.status.get("selfLon"))
         return (lat, lon) if lat is not None and lon is not None and (lat or lon) else None
+
+    def live_sensors(self) -> list[dict[str, Any]]:
+        """Live values of the board's sensors; the battery has its own entities."""
+        rows = (self.client.tele.get("live") or {}).get("s") or []
+        return [row for row in rows if row.get("l") and row["l"] != "Battery"]
+
+    def sensor_view(self) -> dict[str, Any]:
+        """The sensors for the page: value, and the entity whose history Home Assistant records."""
+        registry = er.async_get(self.hass)
+
+        def row(key: str, label: str, value: float | None, unit: str, digits: int) -> dict[str, Any]:
+            entity = registry.async_get_entity_id("sensor", DOMAIN, f"{self.id}_{key}")
+            return {"label": label, "value": value, "unit": unit, "digits": digits, "entity": entity}
+
+        rows = []
+        for live in self.live_sensors():
+            digits, unit = int(live.get("d") or 0), str(live.get("u") or "")
+            value = None if live.get("c") is None else live["c"] / 10**digits
+            rows.append(row(f"tele_{slugify(live['l'])}", live["l"], value, "°C" if unit == "C" else unit, digits))
+        if self.battery is not None:
+            rows.append(row("battery", "Battery", self.battery, "%", 0))
+            rows.append(row("battery_voltage", "Battery voltage", int(self.client.status["battMv"]) / 1000, "V", 2))
+        info = [[str(i.get("k") or ""), str(i.get("v") or "")] for i in self.client.tele.get("info") or []]
+        return {"rows": rows, "info": info}
 
     @property
     def unread(self) -> int:
@@ -213,6 +279,47 @@ class McTermHub:
             "ring": raw.get("ring"),
         }
 
+    def view(self, message: dict[str, Any]) -> dict[str, Any]:
+        """A message as the page shows it."""
+        return {**message, "color": None if message["out"] else self.colors.get(message["sender"])}
+
+    @callback
+    def _trim(self) -> None:
+        """Keep the newest messages, and a colour for every name that still has one."""
+        if (extra := len(self.history) - self.keep) > 0:
+            gone = sorted(self.history.values(), key=lambda m: m["when"])[:extra]
+            for message in gone:
+                del self.history[message["id"]]
+            self._cut = max(self._cut, gone[-1]["when"])
+            self._push({"type": "deleted", "ids": [m["id"] for m in gone]})
+        self._update_colors()
+
+    @callback
+    def _update_colors(self) -> None:
+        rows = sorted(self.history.values(), key=lambda m: m["when"])
+        names = dict.fromkeys(m["sender"] for m in rows if m["sender"] and not m["out"])
+        self.colors = {name: color for name, color in self.colors.items() if name in names}
+        used = Counter(self.colors.values())
+
+        def gap(color: int) -> int:
+            """Degrees on the colour circle to the nearest colour in use (the page draws colour n at n * 105 degrees)."""
+            return min((abs((color - c) * 105 % 360 - 180) * -1 + 180 for c in used), default=0)
+
+        for name in names:
+            if name not in self.colors:
+                # The least used colour, among those the one that differs most; the name only decides a tie.
+                start = hashlib.sha1(name.encode()).digest()[0]
+                color = min(((start + i) % COLORS for i in range(COLORS)), key=lambda c: (used[c], -gap(c)))
+                self.colors[name] = color
+                used[color] += 1
+
+    @callback
+    def options_changed(self) -> None:
+        """The limit or the access was changed in Home Assistant."""
+        self._trim()
+        self._save()
+        self._changed({"settings"})
+
     @callback
     def _messages(self, rows: list[dict[str, Any]], live: bool) -> None:
         fresh, changed = [], []
@@ -221,17 +328,15 @@ class McTermHub:
             if not live:
                 self._on_board.add(message["id"])
             old = self.history.get(message["id"])
-            if old == message:
+            if old == message or (old is None and not live and message["when"] <= self._cut):
                 continue
             self.history[message["id"]] = message
             (changed if old else fresh).append(message)
         if not fresh and not changed:
             return
-        if len(self.history) > HISTORY_LIMIT:
-            keep = sorted(self.history.values(), key=lambda m: m["when"])[-HISTORY_LIMIT:]
-            self.history = {m["id"]: m for m in keep}
+        self._trim()
         self._save()
-        self._push({"type": "messages", "messages": fresh + changed})
+        self._push({"type": "messages", "messages": [self.view(m) for m in fresh + changed if m["id"] in self.history]})
         # The very first load brings the board's old messages: history, not news. Later loads (after a connection loss
         # or a restart) bring what was missed meanwhile, and that is reported.
         if self._first_load:
@@ -250,8 +355,9 @@ class McTermHub:
         if hits:
             gone = max(hits, key=lambda m: m["when"])
             del self.history[gone["id"]]
+            self._update_colors()
             self._save()
-            self._push({"type": "deleted", "id": gone["id"]})
+            self._push({"type": "deleted", "ids": [gone["id"]]})
 
     @callback
     def _read(self, kind: str, key: str) -> None:
@@ -268,13 +374,13 @@ class McTermHub:
             message["unread"] = False
         if rows:
             self._save()
-            self._push({"type": "messages", "messages": rows})
+            self._push({"type": "messages", "messages": [self.view(m) for m in rows]})
             async_dispatcher_send(self.hass, self.signal, {"messages"})
 
     @callback
     def _push(self, event: dict[str, Any]) -> None:
         for listener in list(self.listeners):
-            listener(event)
+            listener(self, event)
 
     # --- actions -------------------------------------------------------------------------------------------------
 
@@ -338,6 +444,74 @@ class McTermHub:
             value = round(int(value) * 255 / 100)  # the board reports 0-255
         (self.client.node if group == "node" else self.client.ui)[key] = value
         self._changed({"settings"})
+
+    async def _channel_command(self, action: str, **fields: Any) -> None:
+        try:
+            await self._command(ACCESS_FULL, "channel", action=action, **fields)
+        except HomeAssistantError as err:
+            if "Not allowed for Home Assistant" in str(err):
+                raise HomeAssistantError(f"{self.name}: this needs a newer MC-Term firmware on the device") from err
+            raise
+
+    def _channel(self, name: str) -> dict[str, Any]:
+        channel = next((c for c in self.client.channels if c["name"] == name), None)
+        if channel is None:
+            raise ServiceValidationError(f"{self.name} has no channel {name}")
+        return channel
+
+    async def add_channel(self, name: str, key: str, scope: str) -> str:
+        """Add a channel: #name (key from the name), Public, or a private one (without a key the board makes one)."""
+        name, key = name.strip(), key.strip()
+        if not name or len(name.encode()) > MAX_NAME:
+            raise ServiceValidationError(f"The name needs 1 to {MAX_NAME} characters (letters with accents count double)")
+        if any(c["name"].lower() == name.lower() for c in self.client.channels):
+            raise ServiceValidationError(f"{self.name} already has a channel {name}")
+        if key and not (key := _channel_key(key) or ""):
+            raise ServiceValidationError("The key must be 32 or 64 hex digits, or base64 of 16 or 32 bytes")
+        before = {c["name"] for c in self.client.channels}
+        if name == "Public" and not key:
+            await self._channel_command("public")
+        else:
+            await self._channel_command("add", name=name, psk=key)
+        for _ in range(40):  # the board sends its new list a moment later; it may have tidied up the name
+            if added := next((c["name"] for c in self.client.channels if c["name"] not in before), None):
+                if scope:
+                    await self.set_scope(added, scope)
+                return added
+            await asyncio.sleep(0.25)
+        raise HomeAssistantError(f"{self.name}: {name} was sent, but the device does not list it yet")
+
+    async def delete_channel(self, name: str) -> None:
+        """Delete a channel with its messages, on the board and here."""
+        await self._channel_command("delete", idx=self._channel(name)["idx"])
+        gone = [i for i, m in self.history.items() if m["kind"] == "channel" and m["key"] == name]
+        for ident in gone:
+            del self.history[ident]
+        self._update_colors()
+        self._save()
+        self._push({"type": "deleted", "ids": gone})
+
+    async def set_scope(self, name: str, scope: str) -> None:
+        """Region of a channel: a region, "none" (the default region) or "unscoped". Without a name: the default."""
+        if scope not in ("none", "unscoped", *self.client.regions):
+            raise ServiceValidationError(f"{self.name} has no region {scope}")
+        if name:
+            await self._channel_command("scope_set", idx=self._channel(name)["idx"], scope=scope)
+        else:
+            await self._channel_command("default_scope_set", scope=scope)
+
+    async def add_region(self, region: str) -> None:
+        """Add a region to the board's list."""
+        region = region.strip()
+        if not region or len(region.encode()) > MAX_REGION:
+            raise ServiceValidationError(f"The region needs 1 to {MAX_REGION} characters")
+        await self._channel_command("region_add", name=region)
+
+    async def delete_region(self, region: str) -> None:
+        """Remove a region; channels that use it fall back to the default."""
+        if region not in self.client.regions:
+            raise ServiceValidationError(f"{self.name} has no region {region}")
+        await self._channel_command("region_delete", region=self.client.regions.index(region))
 
     async def advert(self, flood: bool) -> None:
         """Send the board's advert."""

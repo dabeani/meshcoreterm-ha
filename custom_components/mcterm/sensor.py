@@ -90,12 +90,6 @@ UNITS = {
 }
 
 
-def _live(hub: McTermHub) -> list[dict[str, Any]]:
-    """Live values of the board's sensors; the battery has its own entities."""
-    rows = (hub.client.tele.get("live") or {}).get("s") or []
-    return [row for row in rows if row.get("l") and row["l"] != "Battery"]
-
-
 async def async_setup_entry(
     hass: HomeAssistant, entry: McTermConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
@@ -112,7 +106,7 @@ async def async_setup_entry(
             if description.key not in known and description.present(hub):
                 known.add(description.key)
                 new.append(McTermSensorEntity(hub, description))
-        for row in _live(hub):
+        for row in hub.live_sensors():
             if row["l"] not in known:
                 known.add(row["l"])
                 new.append(McTermTelemetryEntity(hub, row))
@@ -152,7 +146,7 @@ class McTermTelemetryEntity(McTermEntity, SensorEntity):
 
     @property
     def native_value(self) -> float | None:
-        row = next((r for r in _live(self.hub) if r["l"] == self._label), None)
+        row = next((r for r in self.hub.live_sensors() if r["l"] == self._label), None)
         if row is None or row.get("c") is None:
             return None
         return row["c"] / 10 ** int(row.get("d") or 0)
