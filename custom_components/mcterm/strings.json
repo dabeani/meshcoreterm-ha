@@ -1,0 +1,230 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "title": "Add {name}",
+        "description": "MC-Term device found at {host}.",
+        "data": {
+          "pin": "PIN of the device (the one for its WebUI)"
+        }
+      },
+      "user": {
+        "title": "MC-Term",
+        "description": "On the device, WebUI (Mgmt > WiFi) and Home Assistant (Mgmt > UI) must be Enabled.",
+        "data": {
+          "host": "Address (IP or name)",
+          "pin": "PIN of the device (the one for its WebUI)"
+        }
+      },
+      "reconfigure": {
+        "title": "Address and PIN",
+        "data": {
+          "host": "Address (IP or name)",
+          "pin": "PIN of the device (the one for its WebUI)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "PIN changed",
+        "description": "{name} refuses the saved PIN.",
+        "data": {
+          "pin": "PIN of the device (the one for its WebUI)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "The device refuses this PIN.",
+      "cannot_connect": "No connection. Is the device on, in the same network, and its WebUI enabled?",
+      "ha_disabled": "Home Assistant is disabled on the device (Mgmt > UI).",
+      "browser_active": "The WebUI of the device is open in a browser. Close it, wait a minute and try again.",
+      "no_id": "The firmware of this device is too old: update MC-Term first."
+    },
+    "abort": {
+      "already_configured": "This device is already added.",
+      "already_in_progress": "This device is being added right now.",
+      "not_supported": "Not a supported MC-Term device.",
+      "other_board": "This address belongs to another device.",
+      "reauth_successful": "PIN saved.",
+      "reconfigure_successful": "Saved."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "unread": {
+        "name": "Unread messages"
+      },
+      "contacts": {
+        "name": "Contacts"
+      },
+      "channels": {
+        "name": "Channels"
+      },
+      "duty": {
+        "name": "Duty cycle"
+      },
+      "satellites": {
+        "name": "Satellites"
+      },
+      "gps_status": {
+        "name": "GPS status"
+      },
+      "radio": {
+        "name": "Radio"
+      },
+      "ip": {
+        "name": "IP address"
+      },
+      "started": {
+        "name": "Started"
+      }
+    },
+    "button": {
+      "advert": {
+        "name": "Send advert (zero hop)"
+      },
+      "advert_flood": {
+        "name": "Send advert (flood)"
+      },
+      "read_all": {
+        "name": "Mark all read"
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Position"
+      }
+    },
+    "event": {
+      "message": {
+        "name": "Message",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "channel": "Channel",
+              "direct": "Direct"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "channel": {
+        "name": "Channel {channel}"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Brightness"
+      },
+      "kb_brightness_pct": {
+        "name": "Keyboard light"
+      },
+      "gps_interval": {
+        "name": "GPS interval"
+      },
+      "auto_advert_zerohop_hours": {
+        "name": "Auto advert zero hop"
+      },
+      "auto_advert_flood_hours": {
+        "name": "Auto advert flood"
+      },
+      "tele_refresh_s": {
+        "name": "Sensor refresh"
+      }
+    },
+    "select": {
+      "screen_timeout_s": {
+        "name": "Display timeout"
+      },
+      "ui_screen_saver": {
+        "name": "Screen saver"
+      },
+      "ui_light_mode": {
+        "name": "Color scheme"
+      },
+      "ch_alert": {
+        "name": "Channel alerts"
+      },
+      "sound_vol": {
+        "name": "Volume"
+      },
+      "advert_loc_policy": {
+        "name": "Position in adverts"
+      }
+    },
+    "switch": {
+      "ui_autolock_enabled": {
+        "name": "Autolock"
+      },
+      "ui_batt_pct": {
+        "name": "Battery in percent"
+      },
+      "ui_quick_help": {
+        "name": "Quick help"
+      },
+      "disp_blink_on_msg": {
+        "name": "Blink display on message"
+      },
+      "kb_blink_on_msg": {
+        "name": "Blink keyboard on message"
+      },
+      "sound_boot": {
+        "name": "Start sound"
+      },
+      "sound_dm": {
+        "name": "Direct message sound"
+      },
+      "sound_ch": {
+        "name": "Channel sound"
+      },
+      "sound_ack": {
+        "name": "Delivery sound"
+      },
+      "map_names": {
+        "name": "Names on the map"
+      },
+      "map_default_follow_me": {
+        "name": "Map follows position"
+      },
+      "gps_enabled": {
+        "name": "GPS"
+      },
+      "msg_auto_retry": {
+        "name": "Repeat undelivered messages"
+      },
+      "msg_auto_reset_path": {
+        "name": "Reset path when undelivered"
+      },
+      "tracking_enabled": {
+        "name": "Position tracking"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Send message",
+      "description": "Sends a message over the radio to a channel or a contact.",
+      "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "MC-Term device that sends."
+        },
+        "channel": {
+          "name": "Channel",
+          "description": "Channel name. Give a channel or a contact, not both."
+        },
+        "contact": {
+          "name": "Contact",
+          "description": "Contact name or public key."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Text, at most 160 bytes; channels may allow a little less."
+        }
+      }
+    }
+  }
+}

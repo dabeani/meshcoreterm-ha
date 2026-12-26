@@ -1,0 +1,230 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "title": "{name} hinzufügen",
+        "description": "MC-Term-Gerät gefunden: {host}.",
+        "data": {
+          "pin": "PIN des Geräts (dieselbe wie für die WebUI)"
+        }
+      },
+      "user": {
+        "title": "MC-Term",
+        "description": "Am Gerät müssen WebUI (Mgmt > WiFi) und Home Assistant (Mgmt > UI) auf Enabled stehen.",
+        "data": {
+          "host": "Adresse (IP oder Name)",
+          "pin": "PIN des Geräts (dieselbe wie für die WebUI)"
+        }
+      },
+      "reconfigure": {
+        "title": "Adresse und PIN",
+        "data": {
+          "host": "Adresse (IP oder Name)",
+          "pin": "PIN des Geräts (dieselbe wie für die WebUI)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "PIN geändert",
+        "description": "{name} lehnt die gespeicherte PIN ab.",
+        "data": {
+          "pin": "PIN des Geräts (dieselbe wie für die WebUI)"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Das Gerät lehnt diese PIN ab.",
+      "cannot_connect": "Keine Verbindung. Ist das Gerät an, im selben Netz und die WebUI eingeschaltet?",
+      "ha_disabled": "Home Assistant ist am Gerät ausgeschaltet (Mgmt > UI).",
+      "browser_active": "Die WebUI des Geräts ist in einem Browser offen. Schließen, eine Minute warten und nochmal versuchen.",
+      "no_id": "Die Firmware dieses Geräts ist zu alt: zuerst MC-Term aktualisieren."
+    },
+    "abort": {
+      "already_configured": "Dieses Gerät ist schon hinzugefügt.",
+      "already_in_progress": "Dieses Gerät wird gerade hinzugefügt.",
+      "not_supported": "Kein unterstütztes MC-Term-Gerät.",
+      "other_board": "Diese Adresse gehört zu einem anderen Gerät.",
+      "reauth_successful": "PIN gespeichert.",
+      "reconfigure_successful": "Gespeichert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery_voltage": {
+        "name": "Akkuspannung"
+      },
+      "unread": {
+        "name": "Ungelesene Nachrichten"
+      },
+      "contacts": {
+        "name": "Kontakte"
+      },
+      "channels": {
+        "name": "Kanäle"
+      },
+      "duty": {
+        "name": "Sendezeitanteil"
+      },
+      "satellites": {
+        "name": "Satelliten"
+      },
+      "gps_status": {
+        "name": "GPS-Status"
+      },
+      "radio": {
+        "name": "Funk"
+      },
+      "ip": {
+        "name": "IP-Adresse"
+      },
+      "started": {
+        "name": "Gestartet"
+      }
+    },
+    "button": {
+      "advert": {
+        "name": "Advert senden (Zero Hop)"
+      },
+      "advert_flood": {
+        "name": "Advert senden (Flood)"
+      },
+      "read_all": {
+        "name": "Alle als gelesen markieren"
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "name": "Position"
+      }
+    },
+    "event": {
+      "message": {
+        "name": "Nachricht",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "channel": "Kanal",
+              "direct": "Direkt"
+            }
+          }
+        }
+      }
+    },
+    "notify": {
+      "channel": {
+        "name": "Kanal {channel}"
+      }
+    },
+    "number": {
+      "brightness": {
+        "name": "Helligkeit"
+      },
+      "kb_brightness_pct": {
+        "name": "Tastaturlicht"
+      },
+      "gps_interval": {
+        "name": "GPS-Intervall"
+      },
+      "auto_advert_zerohop_hours": {
+        "name": "Auto-Advert Zero Hop"
+      },
+      "auto_advert_flood_hours": {
+        "name": "Auto-Advert Flood"
+      },
+      "tele_refresh_s": {
+        "name": "Sensor-Aktualisierung"
+      }
+    },
+    "select": {
+      "screen_timeout_s": {
+        "name": "Display-Timeout"
+      },
+      "ui_screen_saver": {
+        "name": "Bildschirmschoner"
+      },
+      "ui_light_mode": {
+        "name": "Farbschema"
+      },
+      "ch_alert": {
+        "name": "Kanal-Hinweise"
+      },
+      "sound_vol": {
+        "name": "Lautstärke"
+      },
+      "advert_loc_policy": {
+        "name": "Position in Adverts"
+      }
+    },
+    "switch": {
+      "ui_autolock_enabled": {
+        "name": "Automatische Sperre"
+      },
+      "ui_batt_pct": {
+        "name": "Akku in Prozent"
+      },
+      "ui_quick_help": {
+        "name": "Schnellhilfe"
+      },
+      "disp_blink_on_msg": {
+        "name": "Display blinkt bei Nachricht"
+      },
+      "kb_blink_on_msg": {
+        "name": "Tastatur blinkt bei Nachricht"
+      },
+      "sound_boot": {
+        "name": "Startton"
+      },
+      "sound_dm": {
+        "name": "Ton bei Direktnachricht"
+      },
+      "sound_ch": {
+        "name": "Ton bei Kanalnachricht"
+      },
+      "sound_ack": {
+        "name": "Ton bei Zustellung"
+      },
+      "map_names": {
+        "name": "Namen auf der Karte"
+      },
+      "map_default_follow_me": {
+        "name": "Karte folgt der Position"
+      },
+      "gps_enabled": {
+        "name": "GPS"
+      },
+      "msg_auto_retry": {
+        "name": "Unzugestellte Nachrichten wiederholen"
+      },
+      "msg_auto_reset_path": {
+        "name": "Pfad zurücksetzen, wenn unzugestellt"
+      },
+      "tracking_enabled": {
+        "name": "Positionsverfolgung"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "name": "Nachricht senden",
+      "description": "Sendet eine Nachricht über Funk an einen Kanal oder einen Kontakt.",
+      "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "MC-Term-Gerät, das sendet."
+        },
+        "channel": {
+          "name": "Kanal",
+          "description": "Name des Kanals. Entweder Kanal oder Kontakt angeben, nicht beides."
+        },
+        "contact": {
+          "name": "Kontakt",
+          "description": "Name oder öffentlicher Schlüssel des Kontakts."
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Text, höchstens 160 Bytes; bei Kanälen etwas weniger."
+        }
+      }
+    }
+  }
+}

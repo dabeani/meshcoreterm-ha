@@ -1,0 +1,61 @@
+{
+  "entity": {
+    "button": {
+      "advert": {
+        "default": "mdi:access-point"
+      },
+      "advert_flood": {
+        "default": "mdi:access-point-network"
+      },
+      "read_all": {
+        "default": "mdi:email-open-multiple-outline"
+      }
+    },
+    "device_tracker": {
+      "position": {
+        "default": "mdi:radio-handheld"
+      }
+    },
+    "event": {
+      "message": {
+        "default": "mdi:message-text"
+      }
+    },
+    "notify": {
+      "channel": {
+        "default": "mdi:pound"
+      }
+    },
+    "sensor": {
+      "channels": {
+        "default": "mdi:pound"
+      },
+      "contacts": {
+        "default": "mdi:account-group"
+      },
+      "duty": {
+        "default": "mdi:timer-sand"
+      },
+      "gps_status": {
+        "default": "mdi:crosshairs-gps"
+      },
+      "ip": {
+        "default": "mdi:ip-network"
+      },
+      "radio": {
+        "default": "mdi:radio-tower"
+      },
+      "satellites": {
+        "default": "mdi:satellite-variant"
+      },
+      "unread": {
+        "default": "mdi:email-alert"
+      }
+    }
+  },
+  "services": {
+    "send_message": {
+      "service": "mdi:message-arrow-right"
+    }
+  }
+}

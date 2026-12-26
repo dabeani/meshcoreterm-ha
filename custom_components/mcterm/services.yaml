@@ -1,0 +1,18 @@
+send_message:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: mcterm
+    channel:
+      selector:
+        text:
+    contact:
+      selector:
+        text:
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
