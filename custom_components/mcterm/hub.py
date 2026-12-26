@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import Callable
 import hashlib
 import logging
@@ -19,7 +20,18 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .client import CommandError, McTermClient, McTermError
-from .const import ACCESS_CHAT, ACCESS_FULL, DOMAIN, EVENT_MESSAGE, HISTORY_LIMIT, MAX_TEXT
+from .const import (
+    ACCESS_CHAT,
+    ACCESS_FULL,
+    COLORS,
+    CONF_KEEP,
+    CONF_SHARE,
+    DEFAULT_KEEP,
+    DOMAIN,
+    EVENT_MESSAGE,
+    MAX_TEXT,
+    SHARE_ADMIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -42,7 +54,12 @@ class McTermHub:
         self.id: str = entry.unique_id or entry.entry_id
         self.signal = f"{DOMAIN}_{entry.entry_id}"
         self.history: dict[str, dict[str, Any]] = {}
-        self.listeners: set[Callable[[dict[str, Any]], None]] = set()
+        self.colors: dict[str, int] = {}  # name -> colour, kept as long as one of its messages is
+        self._cut = 0  # time of the newest message dropped by the limit: the board may still list older ones
+        # Open pages survive a reload of the entry: the next hub finds them here.
+        self.listeners: set[Callable[[McTermHub, dict[str, Any]], None]] = hass.data.setdefault(DOMAIN, {}).setdefault(
+            entry.entry_id, set()
+        )
         self.last_message: dict[str, Any] | None = None
         self.boot_time = None
         self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
@@ -68,6 +85,9 @@ class McTermHub:
         self._first_load = stored is None
         for message in (stored or {}).get("messages", []):
             self.history[message["id"]] = message
+        self.colors = (stored or {}).get("colors", {})
+        self._cut = (stored or {}).get("cut", 0)
+        self._trim()
         self._task = self.entry.async_create_background_task(self.hass, self.client.run(), f"mcterm {self.client.host}")
 
     async def stop(self) -> None:
@@ -84,7 +104,7 @@ class McTermHub:
 
     @callback
     def _data(self) -> dict[str, Any]:
-        return {"messages": list(self.history.values())}
+        return {"messages": list(self.history.values()), "colors": self.colors, "cut": self._cut}
 
     @callback
     def _save(self) -> None:
@@ -103,6 +123,16 @@ class McTermHub:
     @property
     def access(self) -> int:
         return int(self.client.ui.get("ha_access", ACCESS_FULL))
+
+    @property
+    def keep(self) -> int:
+        """How many messages Home Assistant keeps for this board."""
+        return int(self.entry.options.get(CONF_KEEP, DEFAULT_KEEP))
+
+    @property
+    def share(self) -> str:
+        """Who may use the board's page besides administrators."""
+        return str(self.entry.options.get(CONF_SHARE, SHARE_ADMIN))
 
     @property
     def battery(self) -> int | None:
@@ -213,6 +243,47 @@ class McTermHub:
             "ring": raw.get("ring"),
         }
 
+    def view(self, message: dict[str, Any]) -> dict[str, Any]:
+        """A message as the page shows it."""
+        return {**message, "color": None if message["out"] else self.colors.get(message["sender"])}
+
+    @callback
+    def _trim(self) -> None:
+        """Keep the newest messages, and a colour for every name that still has one."""
+        if (extra := len(self.history) - self.keep) > 0:
+            gone = sorted(self.history.values(), key=lambda m: m["when"])[:extra]
+            for message in gone:
+                del self.history[message["id"]]
+            self._cut = max(self._cut, gone[-1]["when"])
+            self._push({"type": "deleted", "ids": [m["id"] for m in gone]})
+        self._update_colors()
+
+    @callback
+    def _update_colors(self) -> None:
+        rows = sorted(self.history.values(), key=lambda m: m["when"])
+        names = dict.fromkeys(m["sender"] for m in rows if m["sender"] and not m["out"])
+        self.colors = {name: color for name, color in self.colors.items() if name in names}
+        used = Counter(self.colors.values())
+
+        def gap(color: int) -> int:
+            """Degrees on the colour circle to the nearest colour in use (the page draws colour n at n * 105 degrees)."""
+            return min((abs((color - c) * 105 % 360 - 180) * -1 + 180 for c in used), default=0)
+
+        for name in names:
+            if name not in self.colors:
+                # The least used colour, among those the one that differs most; the name only decides a tie.
+                start = hashlib.sha1(name.encode()).digest()[0]
+                color = min(((start + i) % COLORS for i in range(COLORS)), key=lambda c: (used[c], -gap(c)))
+                self.colors[name] = color
+                used[color] += 1
+
+    @callback
+    def options_changed(self) -> None:
+        """The limit or the access was changed in Home Assistant."""
+        self._trim()
+        self._save()
+        self._changed({"settings"})
+
     @callback
     def _messages(self, rows: list[dict[str, Any]], live: bool) -> None:
         fresh, changed = [], []
@@ -221,17 +292,15 @@ class McTermHub:
             if not live:
                 self._on_board.add(message["id"])
             old = self.history.get(message["id"])
-            if old == message:
+            if old == message or (old is None and not live and message["when"] <= self._cut):
                 continue
             self.history[message["id"]] = message
             (changed if old else fresh).append(message)
         if not fresh and not changed:
             return
-        if len(self.history) > HISTORY_LIMIT:
-            keep = sorted(self.history.values(), key=lambda m: m["when"])[-HISTORY_LIMIT:]
-            self.history = {m["id"]: m for m in keep}
+        self._trim()
         self._save()
-        self._push({"type": "messages", "messages": fresh + changed})
+        self._push({"type": "messages", "messages": [self.view(m) for m in fresh + changed if m["id"] in self.history]})
         # The very first load brings the board's old messages: history, not news. Later loads (after a connection loss
         # or a restart) bring what was missed meanwhile, and that is reported.
         if self._first_load:
@@ -250,8 +319,9 @@ class McTermHub:
         if hits:
             gone = max(hits, key=lambda m: m["when"])
             del self.history[gone["id"]]
+            self._update_colors()
             self._save()
-            self._push({"type": "deleted", "id": gone["id"]})
+            self._push({"type": "deleted", "ids": [gone["id"]]})
 
     @callback
     def _read(self, kind: str, key: str) -> None:
@@ -268,13 +338,13 @@ class McTermHub:
             message["unread"] = False
         if rows:
             self._save()
-            self._push({"type": "messages", "messages": rows})
+            self._push({"type": "messages", "messages": [self.view(m) for m in rows]})
             async_dispatcher_send(self.hass, self.signal, {"messages"})
 
     @callback
     def _push(self, event: dict[str, Any]) -> None:
         for listener in list(self.listeners):
-            listener(event)
+            listener(self, event)
 
     # --- actions -------------------------------------------------------------------------------------------------
 

@@ -226,5 +226,29 @@
         }
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "MC-Term",
+        "data": {
+          "keep_messages": "Messages to keep",
+          "share": "Who may use the MC-Term page"
+        },
+        "data_description": {
+          "keep_messages": "Per device. The oldest messages go first; a name keeps its colour as long as one of its messages is kept.",
+          "share": "Direct messages are included. Settings of the device stay with administrators."
+        }
+      }
+    }
+  },
+  "selector": {
+    "share": {
+      "options": {
+        "admin": "Administrators only",
+        "read": "All users, read only",
+        "write": "All users, read and write"
+      }
+    }
   }
 }
