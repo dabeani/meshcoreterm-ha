@@ -457,7 +457,7 @@ class McTermPanel extends HTMLElement {
   renderTop() {
     const s = this.sel, dm = s.kind === "dm", chan = dm ? null : this.board.channels.find((c) => c.name === s.key), lock = { disabled: !this.canEdit, title: this.canEdit ? "" : this.why };
     this.top.replaceChildren(btn("← Back", () => { this.sel = null; this.renderMain(); }), el("span", { className: "htl", style: dm ? "color:" + this.tint(s.title) : "", textContent: (chan?.private ? "🔒 " : "") + s.title }),
-      ...(chan && this.board.admin ? [this.scopeBtn = btn("", () => this.pickScope(chan), "", lock), this.sfPick(chan), btn("Del", () => this.confirm("Delete channel", `Delete ${chan.name} with all its messages, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("channel", { action: "delete", name: chan.name }, "Channel deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []),
+      ...(chan && this.board.admin ? [this.scopeBtn = btn("", () => this.pickScope(chan), "", lock), this.sfPick(chan) ?? "", btn("Del", () => this.confirm("Delete channel", `Delete ${chan.name} with all its messages, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("channel", { action: "delete", name: chan.name }, "Channel deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []),
       ...(dm && this.board.admin ? [btn("Del chat", () => this.confirm("Delete conversation", `Delete all messages with ${s.title}, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("delete", { thread: s.key }, "Deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []));
     this.goesOut();
   }
