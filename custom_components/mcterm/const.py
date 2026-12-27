@@ -5,6 +5,7 @@ EVENT_MESSAGE = "mcterm_message"
 EVENT_ALARM = "mcterm_alarm"
 COLORS = 24  # colours for the names in the chat, drawn by www/panel.js
 CONF_KEEP = "keep_messages"
+CONF_NEWEST_TOP = "newest_top"
 CONF_SHARE = "share"
 CONF_LOG = "log_contacts"
 CONF_LOG_TYPES = "log_types"

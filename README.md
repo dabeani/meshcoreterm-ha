@@ -86,8 +86,8 @@ asks first and tells you what happens if the list of the device is full.
 person. **RPL** answers somebody, **Scope** sets the region of a channel. Administrators add channels with **+ Add** (open with
 #, or private with a new or a shared key) and delete them again.
 
-The newest message stands at the bottom. **Mgmt > Messages > Newest Messages** puts it at the top; the setting is stored on the device
-and also applies there (needs the current MC-Term firmware).
+The newest message stands at the bottom. **Mgmt > Messages > Newest Messages** puts it at the top. With the current MC-Term firmware the setting
+is stored on the device and also applies there; with an older one it applies in Home Assistant only.
 
 **Several LoRa SFs** (Wio-LR2021 Dev Kit): if the radio listens on more than one spreading factor, a choice in the header of a
 channel sets where your messages go out, and the field for the text shows it. A reply uses the SF of the message it answers.

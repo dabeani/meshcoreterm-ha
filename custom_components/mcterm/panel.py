@@ -145,7 +145,7 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
         "id_bytes": int(client.ui.get("ui_id_bytes") or 0) or int(client.node.get("path_hash_mode") or 0) + 1,
         "online_idx": client.ui.get("rpt_online_idx", 4),
         "clock12": bool(client.ui.get("ui_clock_12h")),
-        "newest_top": bool(client.ui.get("msg_newest_top")),
+        "newest_top": hub.newest_top,
         "date_order": client.ui.get("ui_date_order", 1),
         "quick": [str(client.node.get(k) or "") for k in ("quick_send_text", "quick_reply1_text", "quick_reply2_text")],
         "channels": [

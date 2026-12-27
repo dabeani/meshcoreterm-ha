@@ -240,7 +240,7 @@ PAGES: list[dict[str, Any]] = [
         act("Mark All Read", ["Read", "read_all", "", ""]),
         act("Clear All Msgs", ["Empty", "clear_all", "", "r", "Remove all channel and direct messages from the memory of the device? Home Assistant keeps its own copy."]),
         head("Display"),
-        sel("ui.msg_newest_top", "Newest Messages", [[0, "Bottom"], [1, "Top"]], needs="?ui.msg_newest_top", unit="where the newest message stands in every chat"),
+        sel("ui.msg_newest_top", "Newest Messages", [[0, "Bottom"], [1, "Top"]], unit="where the newest message stands in every chat"),
         sw("node.msg_replace_hashes", "Replace HashCodes"),
     ]},
     {"id": "sensors", "title": "Sensors", "sub": "Live graphs, telemetry", "group": "Radio", "n": "", "rows": [

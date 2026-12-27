@@ -30,6 +30,7 @@ from .const import (
     ACCESS_FULL,
     COLORS,
     CONF_KEEP,
+    CONF_NEWEST_TOP,
     CONF_SHARE,
     DEFAULT_KEEP,
     DOMAIN,
@@ -188,6 +189,26 @@ class McTermHub:
         return int(self.entry.options.get(CONF_KEEP, DEFAULT_KEEP))
 
     @property
+    def newest_top(self) -> bool:
+        """Newest message at the top. The board's setting; older firmware has none, then it is kept here."""
+        return bool(self.client.ui.get("msg_newest_top", self.entry.options.get(CONF_NEWEST_TOP)))
+
+    def _keep_newest_top(self, value: bool | None) -> None:
+        options = {k: v for k, v in self.entry.options.items() if k != CONF_NEWEST_TOP}
+        if value is not None:
+            options[CONF_NEWEST_TOP] = value
+        self.hass.config_entries.async_update_entry(self.entry, options=options)
+
+    async def _hand_over_newest_top(self) -> None:
+        """The board got a firmware that has the setting: it takes over what was chosen here."""
+        value = int(self.entry.options[CONF_NEWEST_TOP])
+        self._keep_newest_top(None)
+        try:
+            await self.set_value("ui", "msg_newest_top", value)
+        except HomeAssistantError:
+            pass  # the board's own value counts from now on
+
+    @property
     def share(self) -> str:
         """Who may use the board's page besides administrators."""
         return str(self.entry.options.get(CONF_SHARE, SHARE_ADMIN))
@@ -260,6 +281,8 @@ class McTermHub:
                 if self.boot_time is None or abs(boot - self.boot_time) > 60:
                     self.boot_time = boot
             self._update_device()
+        if "settings" in what and self.connected and CONF_NEWEST_TOP in self.entry.options and "msg_newest_top" in self.client.ui:
+            self.entry.async_create_background_task(self.hass, self._hand_over_newest_top(), f"mcterm {self.client.host} order")
         if not self._state_due and {"settings", "channels", "contacts", "connection"} & what and status:
             self._state_due = True  # once per five minutes: a later call would push the write back for ever
             self._state.async_delay_save(self._state_data, 300)
@@ -578,6 +601,10 @@ class McTermHub:
             self.alarm.set(key, wire)
             self._changed({"settings"})
             return
+        if key == "msg_newest_top" and key not in self.client.ui:  # older firmware: only this integration sorts
+            self._keep_newest_top(wire == "1")
+            self._changed({"settings"})
+            return
         await self._newer_command("set", g=group, k=key, v=wire)
         target = self.client.node if group == "node" else self.client.ui
         # Shown at once; the device sends its own list a moment later. Values it stores in another form wait for that.
@@ -596,6 +623,7 @@ class McTermHub:
     def settings_view(self) -> dict[str, Any]:
         """Values of the Mgmt pages."""
         node, ui = shown(self.client.node, self.client.ui)
+        ui = {**ui, "msg_newest_top": int(self.newest_top)}
         status = dict(self.client.status)
         total, used = int(status.get("primaryStorageTotalBytes") or 0), int(status.get("primaryStorageUsedBytes") or 0)
         if total:
