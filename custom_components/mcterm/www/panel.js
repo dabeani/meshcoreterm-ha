@@ -462,12 +462,13 @@ class McTermPanel extends HTMLElement {
     this.goesOut();
   }
   // --- several LoRa SFs (boards that hear more than one at a time) ---
-  sfName(n) { return n === 255 ? "All SF" : "SF" + n; }
+  sfName(n) { return n === 255 ? "All SF" : n === 13 ? "2.4G" : "SF" + n; }
+  sfText(n) { return n === 255 ? "every SF in use" : n === 13 ? "2.4 GHz" : "SF" + n; }  // 13: the mesh on 2.4 GHz
   sfPick(chan) {
     const [std, ...more] = this.board.sfs || [];
     if (!std) return null;
-    const list = [[0, `SF${std} (normal)`], ...more.map((n) => [n, "SF" + n]), [255, "All SFs"]];
-    if (!list.some(([v]) => v === chan.sf)) list.push([chan.sf, "SF" + chan.sf + (chan.sf === std ? "" : " (not in use now)")]);
+    const list = [[0, `SF${std} (normal)`], ...more.map((n) => [n, this.sfText(n)]), [255, "All SFs"]];
+    if (!list.some(([v]) => v === chan.sf)) list.push([chan.sf, this.sfText(chan.sf) + (chan.sf === std ? "" : " (not in use now)")]);
     return el("select", { title: this.canEdit ? "LoRa SF this channel is sent on" : this.why, ariaLabel: "LoRa SF", disabled: !this.canEdit, onchange: async (e) => {
       const sf = +e.target.value;
       if (!(await this.act("channel", { action: "sf", name: chan.name, sf }, sf === 255 ? "This channel is sent on every SF: each message takes the airtime of all of them" : "Saved"))) this.renderTop();
@@ -484,7 +485,7 @@ class McTermPanel extends HTMLElement {
     if (chan && this.scopeBtn) this.scopeBtn.textContent = m?.scope && m.scope !== "?" && +this.value("node.msg_reply_scope") ? "Reply: " + m.scope.replace(/^#/, "") : "Scope: " + (chan.unscoped ? "*" : chan.scope || "Def");
     if (!this.sfOut) return;
     const same = m && sfs.includes(m.sf), sf = same ? m.sf : chan && (chan.sf === 255 || sfs.includes(chan.sf)) ? chan.sf : sfs[0];
-    this.sfOut.replaceChildren(...(chan && sfs.length ? [badge("sf", this.sfName(sf), same ? `This reply goes out on SF${sf}, where the message was received` : sf === 255 ? "This message goes out on every SF in use" : `This message goes out on SF${sf} (choice for this channel: page header)`)] : []));
+    this.sfOut.replaceChildren(...(chan && sfs.length ? [badge("sf", this.sfName(sf), same ? `This reply goes out on ${this.sfText(sf)}, where the message was received` : sf === 255 ? "This message goes out on every SF in use" : `This message goes out on ${this.sfText(sf)} (choice for this channel: page header)`)] : []));
   }
   renderChat() {
     const b = this.board, s = this.sel, id = s.kind + s.key, dm = s.kind === "dm", ok = this.canWrite && (dm || b.channels.some((c) => c.name === s.key));
@@ -538,7 +539,7 @@ class McTermPanel extends HTMLElement {
       div("mc", sh("Message Body"), div("bdy", this.body(full)),
         sh("Delivery / Route"), dm && m.delivery ? kv("Delivery", m.delivery + (m.delivery === "Delivered" && trip >= 0 ? ` (${trip} ms)` : "")) : null, m.rssi ? kv("RSSI", m.rssi + "dBm") : null, m.snr != null ? kv("SNR", (+m.snr).toFixed(2) + "dB") : null,
         m.gain && !m.out ? kv("Frequency offset", (m.foff > 0 ? "+" : "") + m.foff + " Hz") : null, m.gain && !m.out ? kv("Receiver gain", m.gain + " of 13" + (m.gain === 13 ? " (full)" : " (reduced by a strong signal)")) : null,
-        m.sf ? kv("LoRa SF", (m.out ? "sent on " : "received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null,
+        m.sf ? kv("LoRa SF", (m.out ? "sent on " : "received on ") + this.sfText(m.sf)) : null,
         kv("Route", el("div", { className: "kv" }, this.ways(m), path.length ? div("way", ...this.dots((m.out ? path : [...path].reverse()).map((id) => this.hop(id)))) : null)),
         path.length || !m.out ? div("ab", m.out ? this.wayButton("Show Path On Map", here, path, other, "p") : this.wayButton("Show Path On Map", other, path, here, "p")) : null,
         kv("Flood", m.flood ? "Yes" : "No"), reps.length ? kv("Repeats", el("div", { className: "kv" }, ...this.dots(reps.map((id) => this.heard(id))))) : null, m.out ? kv("Repeat count", String(reps.length)) : null,
@@ -569,7 +570,7 @@ class McTermPanel extends HTMLElement {
       if (m.id === this.mark && !up) out.push(div("sep fresh", "New messages"));
       const mine = m.out, way = mine ? (m.flood ? badge("F", "F", "Sent by flood") : null) : hops == null ? null : hops ? badge("H", hops + "H", hops + " hops") : m.flood ? badge("F", "F", "Flood, heard directly") : badge("D", "D", "Direct");
       out.push(el("div", { mid: m.id, className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : ""), onclick: (e) => { if (!e.target.closest("button,a,.who") && !String(this.shadowRoot.getSelection?.() || getSelection())) { this.at = this.atEnd(60) ? null : box.scrollTop; this.msg = m.id; this.renderMain(); } } },
-        el("span", { className: "acts" }, dm ? null : badge("sc", (m.scope || "*").replace(/^#/, ""), !m.scope ? "Sent without scope (all repeaters)" : m.scope === "?" ? "Sent with a scope this device does not know" : "Sent with scope " + m.scope), m.sf ? badge("sf", m.sf === 255 ? "All SF" : "SF" + m.sf, (mine ? "Sent on " : "Received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null, way,
+        el("span", { className: "acts" }, dm ? null : badge("sc", (m.scope || "*").replace(/^#/, ""), !m.scope ? "Sent without scope (all repeaters)" : m.scope === "?" ? "Sent with a scope this device does not know" : "Sent with scope " + m.scope), m.sf ? badge("sf", this.sfName(m.sf), (mine ? "Sent on " : "Received on ") + this.sfText(m.sf)) : null, way,
           this.canEdit ? btn("Del", () => this.remove(m), "r", { title: "Delete message" }) : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender, m), "p", { title: "Reply to sender" }) : null, ...(this.canWrite ? [1, 2].map((n) => btn("Q" + n, () => this.quick(m, n), "", { title: "Quick reply " + n })) : [])),
         el("span", { className: "tm", textContent: this.stamp(m.when) }), m.sender ? this.name(m) : null,
         mine && m.delivery ? el("span", { className: "st", textContent: "→ " + m.delivery }) : null, m.badge ? el("span", { className: "st", textContent: m.badge, title: (dm ? "Delivery / retry / route" : "Route") + " (F flood, D direct, nH hops) / heard repeats: " + m.badge }) : null, this.body(m.text)));
@@ -689,7 +690,7 @@ class McTermPanel extends HTMLElement {
     if (r.t === "head") return div("sh", r.l);
     if (r.t === "hint") return div("hlp", r.l);
     if (r.t === "msf") return this.sfCards();
-    if (r.t === "advsf" && !this.board.sfs.length) return this.line(r.l, el("span", { className: "kv", textContent: `SF${this.value("node.sf")}. To choose, add another SF in Mgmt > Radio` }));
+    if (r.t === "advsf" && !this.board.sfs.length) return this.line(r.l, el("span", { className: "kv", textContent: `SF${this.value("node.sf")}. To choose, add another SF${this.value("ui.msf_b2_on") == null ? "" : " or the 2.4 GHz mesh"} in Mgmt > Radio` }));
     if (r.t === "info") return this.line(r.l, el("span", { className: "kv", textContent: this.read(r.v), "data-live": r.v }));
     if (r.t === "act") return this.line(r.l, ...r.b.map(([text, name, value, cls, ask]) => btn(text, () => { const run = () => this.act("action", { name, value: name === "clock" ? this.localTime() : value }, "Done"); ask ? this.confirm(r.l, ask, text, run) : run(); }, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why })));
     const path = r.g + "." + r.k, stored = this.shownValue(r, this.value(path)), value = this.dirty.has(path) ? this.dirty.get(path) : stored, off = !this.mayEdit();
@@ -726,9 +727,9 @@ class McTermPanel extends HTMLElement {
     return others.includes(sf) ? "already used" : high - low > 4 ? "too far from SF" + (sf === high ? low : high) : low >= 10 && all.length > 2 ? "only 2 SFs from SF10 up" : +this.value("node.bw") > 500 && all.length > 3 ? "only 3 SFs at this BW" : "";
   }
   advertSfs(value) {
-    const slots = this.sfSlots(), std = this.board.sfs[0], cr = (sf) => (sf === std ? +this.value("node.cr") : slots.find((x) => x.on && x.sf === sf)?.cr) || 5, sec = (sf) => ` (about ${this.airtime(sf, cr(sf), 123).toFixed(1)} s)`;
-    const list = [["1", `All SFs (about ${((+this.value("ui.msf_advert_ms") || 0) / 1000).toFixed(1)} s)`], ["0", "Normal, SF" + std + sec(std)], ...this.board.sfs.slice(1).map((sf) => [String(sf), "Only SF" + sf + sec(sf)])];
-    return list.some(([v]) => v === value) ? list : [...list, [value, `SF${value} (not in use now: normal SF)`]];
+    const slots = this.sfSlots(), std = this.board.sfs[0], cr = (sf) => (sf === std ? +this.value("node.cr") : slots.find((x) => x.on && x.sf === sf)?.cr) || 5, sec = (sf) => (sf === 13 ? "" : ` (about ${this.airtime(sf, cr(sf), 123).toFixed(1)} s)`);
+    const list = [["1", `All SFs (about ${((+this.value("ui.msf_advert_ms") || 0) / 1000).toFixed(1)} s)`], ["0", "Normal, SF" + std + sec(std)], ...this.board.sfs.slice(1).map((sf) => [String(sf), "Only " + this.sfText(sf) + sec(sf)])];
+    return list.some(([v]) => v === value) ? list : [...list, [value, `${this.sfText(+value)} (not in use now: normal SF)`]];
   }
   // Mgmt > Radio: one card per SF. Adding, editing and removing is saved at once, without the button of the page.
   sfCards() {

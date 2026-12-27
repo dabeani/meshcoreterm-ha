@@ -6,6 +6,7 @@ EVENT_ALARM = "mcterm_alarm"
 COLORS = 24  # colours for the names in the chat, drawn by www/panel.js
 CONF_KEEP = "keep_messages"
 CONF_NEWEST_TOP = "newest_top"
+BAND2 = 13  # the mesh on 2.4 GHz, chosen like a LoRa SF
 CONF_SHARE = "share"
 CONF_LOG = "log_contacts"
 CONF_LOG_TYPES = "log_types"

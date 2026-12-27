@@ -206,6 +206,12 @@ PAGES: list[dict[str, Any]] = [
         *[{**row, "hide": 1} for i in (1, 2, 3) for row in (
             sw(f"ui.msf_on{i}", f"Extra SF {i}", "ui.msf_available"),
             num(f"ui.msf_sf{i}", f"SF {i}", 5, 12, needs="ui.msf_available"), num(f"ui.msf_cr{i}", f"CR {i}", 5, 8, needs="ui.msf_available"))],
+        head("2.4 GHz mesh", "?ui.msf_b2_on"),
+        sw("ui.msf_b2_on", "Listen on 2.4 GHz too", "?ui.msf_b2_on"), info("Paused", "ui.msf_b2_state", "ui.msf_b2_on ui.msf_b2_state"),
+        num("ui.msf_b2_ch", "Frequency", 2401, 2482, 0.001, "MHz", "?ui.msf_b2_on"),
+        num("ui.msf_b2_sf", "SF", 5, 12, needs="?ui.msf_b2_on"), sel("ui.msf_b2_bw", "BW", [["203.125", "203.125 kHz"], ["406.25", "406.25 kHz"]], "?ui.msf_b2_on"),
+        num("ui.msf_b2_cr", "CR", 5, 8, needs="?ui.msf_b2_on"),
+        hint("The radio looks at both bands in turn. Every device you want to reach there needs the same values.", "?ui.msf_b2_on"),
         head("2.4 GHz transfer", "ui.pic_available"),
         num("ui.pic_power", "2.4 GHz power", -17, 12, unit="dBm", needs="ui.pic_available"),
         text("ui.pic_channel", "2.4 GHz channel", 12, "ui.pic_available", place="auto"),
@@ -226,7 +232,7 @@ PAGES: list[dict[str, Any]] = [
         num("node.auto_advert_flood_hours", "Auto Advert Flood", 0, 255, unit="h"),
         sel("node.advert_loc_policy", "Advert Location", LOCATION),
         sel("node.path_hash_mode", "Path Hash Mode", [[0, "1-byte"], [1, "2-byte"], [2, "3-byte"]]),
-        _row("advsf", "ui.msf_advert", "Advert on SF", "ui.msf_available", "", lo=0, hi=12, st=1),
+        _row("advsf", "ui.msf_advert", "Advert on SF", "ui.msf_available", "", lo=0, hi=13, st=1),
         *_tracking(""),
         act("Send Advert", ["0-Hop", "advert", "zero", "y"], ["Flood", "advert", "flood", "p"]),
     ]},
@@ -341,7 +347,7 @@ ROWS = {f"{row['g']}.{row['k']}": row for page in PAGES for row in page["rows"] 
 # (PIN, WiFi, broker logins, keys) is dropped on arrival.
 _EXTRA = {
     "node": {"radio_preset_idx", "tx_power_dbm_max", "buzzer_quiet", "airtime_factor", "gps_chip", "gps_guard_alert"},
-    "ui": {"ha_access", "map_tile_host", "msf_state1", "msf_state2", "msf_state3", "msf_advert_ms"},
+    "ui": {"ha_access", "map_tile_host", "msf_state1", "msf_state2", "msf_state3", "msf_advert_ms", "msf_b2_state"},
 }
 _ACCESS = {"ui.ha_access_text"}
 

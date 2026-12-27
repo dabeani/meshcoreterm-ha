@@ -91,6 +91,7 @@ is stored on the device and also applies there; with an older one it applies in 
 
 **Several LoRa SFs** (Wio-LR2021 Dev Kit): if the radio listens on more than one spreading factor, a choice in the header of a
 channel sets where your messages go out, and the field for the text shows it. A reply uses the SF of the message it answers.
+With the 2.4 GHz mesh switched on (**Mgmt > Radio**, a second mesh the board listens to), **2.4 GHz** is one more choice there.
 **Mgmt > Radio** adds, changes and removes the SFs, **Mgmt > Advert** sets the one for your adverts. The choice per channel needs
 the current MC-Term firmware.
 

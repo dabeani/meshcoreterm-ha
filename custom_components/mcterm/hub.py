@@ -29,6 +29,7 @@ from .const import (
     ACCESS_CHAT,
     ACCESS_FULL,
     COLORS,
+    BAND2,
     CONF_KEEP,
     CONF_NEWEST_TOP,
     CONF_SHARE,
@@ -408,6 +409,8 @@ class McTermHub:
         if not int(ui.get("msf_available") or 0):
             return []
         extra = [int(ui.get(f"msf_sf{i}") or 0) for i in (1, 2, 3) if int(ui.get(f"msf_on{i}") or 0) and not ui.get(f"msf_state{i}")]
+        if int(ui.get("msf_b2_on") or 0) and not ui.get("msf_b2_state"):
+            extra.append(BAND2)
         return [int(node.get("sf") or 0), *extra] if extra else []
 
     @callback
@@ -777,7 +780,7 @@ class McTermHub:
     async def set_channel_sf(self, name: str, sf: int) -> None:
         """LoRa SF a channel is sent on: 0 = the normal one, 255 = every SF in use."""
         if sf not in (0, 255, *self.sfs):
-            raise ServiceValidationError(f"{self.name} does not use SF{sf}")
+            raise ServiceValidationError(f"{self.name} does not use {'2.4 GHz' if sf == BAND2 else f'SF{sf}'}")
         channel = self._channel(name)
         await self._channel_command("sf_set", idx=channel["idx"], sf=sf)
         channel["sf"] = sf
