@@ -3,9 +3,9 @@
 // Plain web component, no build step. Names and texts come from the radio: they are only ever set as text, never as HTML.
 const CSS = `
 :host{--bg:#0d1118;--pn:#131a24;--ln:#273348;--tx:#eef3ff;--mu:#8a9ab8;--bl:#1b6dff;--ye:#cca40a;--gn:#1d8d56;--rd:#a33a3a;--or:#8a5a10;--ac:#49a7ff;--ac2:#193f6f;
-display:block;height:100vh;height:100dvh;color:var(--tx);background:var(--bg);color-scheme:dark;font:13px/1.35 "IBM Plex Sans","Source Sans 3","Trebuchet MS",sans-serif}
+--st:var(--safe-area-inset-top,0px);--sb:var(--safe-area-inset-bottom,0px);display:block;height:calc(100vh - var(--st) - var(--sb));height:calc(100dvh - var(--st) - var(--sb));box-shadow:0 0 0 max(var(--st),var(--sb)) #0d121b;color:var(--tx);background:var(--bg);color-scheme:dark;font:13px/1.35 "IBM Plex Sans","Source Sans 3","Trebuchet MS",sans-serif}
 :host([tab=msgs]){--ac:#ff9f43;--ac2:#6a3d17}:host([tab=map]){--ac:#55d78b;--ac2:#1b5a37}:host([tab=mgmt]){--ac:#b78cff;--ac2:#4e367e}
-:host([card]){border:1px solid var(--ln);border-radius:var(--ha-card-border-radius,12px);overflow:hidden}
+:host([card]){box-shadow:none;border:1px solid var(--ln);border-radius:var(--ha-card-border-radius,12px);overflow:hidden}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--ac);outline-offset:-1px}
 ::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a3850;border-radius:6px}
