@@ -89,7 +89,7 @@ person. **RPL** answers somebody, **Scope** sets the region of a channel. Admini
 **Paths and repeats:** behind the name of a message stands its way in short, for example `[3H 2r]`: over 3 hops, 2 repeats
 heard. The badges and buttons at the right are those of the device: region, route, **Del**, **RPL**, and **Q1**/**Q2** for
 your quick replies. A click on the message opens its details: delivery and route with every repeater of the path, repeats, signal,
-**Show Path On Map**, and the raw data. A contact shows its path and the path its last advert took.
+**Show Path On Map**, and the raw data. A contact shows its path and the path its last advert took; **Clear Path** forgets the stored path, and the next message looks for a new one.
 
 ![Details of a message](docs/images/message.png)
 

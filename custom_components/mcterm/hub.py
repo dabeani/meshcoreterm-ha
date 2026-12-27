@@ -612,6 +612,8 @@ class McTermHub:
                 await self._newer_command("contacts", action="purge" if value == "all" else "purge_nofavs")
             case "favorite":
                 await self._newer_command("contact", action="fav", **by_key)
+            case "clear_path":  # the next message goes out as flood and finds a new way
+                await self._newer_command("contact", action="setpath", path="", **by_key)
             case "contact_delete":
                 await self._newer_command("contact", action="delete", **by_key)
             case "block":

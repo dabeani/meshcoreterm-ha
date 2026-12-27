@@ -387,6 +387,7 @@ class McTermPanel extends HTMLElement {
         sh("Route"), kv("Route", hops ? hops + " hop" + (hops === 1 ? "" : "s") : (known || near ? "Direct" : "Flood") + (seen == null ? " (--)" : ` (seen ${seen}H)`)), kv("Hash", `${hash} (${size}B)`), kv("Hops", known ? String(hops) : near ? "0" : "Unknown"),
         kv("Path", out.length ? this.numbered("Path from here:", out) : !known ? "(unknown — flood)" : hops ? "(empty)" : "(direct)"),
         adv.length ? kv("Advert Path", this.numbered("Advert path to here:", adv)) : seen === 0 ? kv("Advert Path", "direct") : null,
+        c.on ? ab(edit("Clear Path", () => done("clear_path", "Path cleared"), "r")) : null,
         sh("Path tools"), ab(out.length || !adv.length ? this.wayButton("Show Path on Map", here, out, p) : this.wayButton("Show Path on Map", p, adv, here)),
         sh("Timing"), kv("Last Seen", c.seen > 1577836800 ? span(Math.max(0, now() - c.seen)).replace("now", "0m") + " ago" : "--"), c.type === 2 || c.type === 3 ? kv("Status", on ? `Online (heard within ${span2})` : `Offline (not heard for ${span2})`) : null,
         ...(p ? [sh("Location"), kv("Coordinates", p.map((x) => x.toFixed(5)).join(", ")), dist ? kv("Distance from me", dist) : null, div("ab", el("a", { href: `https://www.openstreetmap.org/?mlat=${p[0]}&mlon=${p[1]}#map=14/${p[0]}/${p[1]}`, target: "_blank", rel: "noreferrer", style: "font-size:11px;color:#4fc3f7", textContent: "Open in OpenStreetMap ↗" })), mini] : []),

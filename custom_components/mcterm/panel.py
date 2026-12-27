@@ -45,7 +45,7 @@ from .mgmt import PAGES, ROWS
 CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "advEnc", "advPath", "lastmod", "gps", "telemetry", "rcli")
 ACTIONS = (
     "reboot", "shutdown", "lock", "play", "advert", "read_all", "clear_all", "gps", "gps_time", "clock", "purge",
-    "favorite", "contact_delete", "block", "unblock",
+    "favorite", "clear_path", "contact_delete", "block", "unblock",
 )  # fmt: skip
 
 
