@@ -428,6 +428,7 @@ class McTermHub:
             (changed if old else fresh).append(message)
         if not fresh and not changed:
             return
+        self._sign_of_life(fresh + changed)
         self._trim()
         self._save()
         self.push({"type": "messages", "messages": [self.view(m) for m in fresh + changed if m["id"] in self.history]})
@@ -442,6 +443,25 @@ class McTermHub:
             self.hass.bus.async_fire(EVENT_MESSAGE, {"entry_id": self.entry.entry_id, "board": self.name, **message})
             async_dispatcher_send(self.hass, f"{self.signal}_message", message)
             self.alarm.check(message)
+
+    @callback
+    def _sign_of_life(self, messages: list[dict[str, Any]]) -> None:
+        """Last heard is more than adverts: who wrote, and which repeaters passed the message on.
+
+        A hop is only the start of a key and a sender only a name. When several nodes fit, none of them counts.
+        """
+        rows = self.log.rows
+        nodes = {k: (r["name"], r["type"]) for k, r in rows.items()}
+        nodes |= {k.lower(): (c.get("name"), int(c.get("type") or 0)) for k, c in self.client.contacts.items()}
+        heard: dict[str, int] = {}
+        for message in messages:
+            fits = [[k for k, n in nodes.items() if n[0] == message["sender"]]] if message["sender"] and not message["out"] else []
+            for hop in {h.lower() for h in message["path"] + message["repeats"] if h}:
+                fits.append([k for k, n in nodes.items() if n[1] in (2, 3) and k.startswith(hop)])
+            for keys in fits:
+                if len(keys) == 1 and keys[0] in rows:
+                    heard[keys[0]] = max(heard.get(keys[0], 0), message["when"])
+        self.log.seen({**rows[k], "seen": when, "hops": None} for k, when in heard.items())
 
     @callback
     def _deleted(self, kind: str, ring: int) -> None:

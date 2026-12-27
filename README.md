@@ -72,6 +72,10 @@ list: the badge **HA** at the right marks those only Home Assistant has, all oth
 
 ![Contact list](docs/images/contacts.png)
 
+**Last heard** is the last sign of life of any kind: an advert, a message, an answer, and for repeaters and rooms also a message
+they passed on. A repeater or room that was not heard at all for the time set on the device (**Rpt Online**) turns red. If several
+of your repeaters fit the short ID in a path, none of them is counted.
+
 A click opens a contact with its key, path, position and distance. From here you write to it, mark it as a favourite, block
 or delete it. A contact that is only in Home Assistant must go onto the device before you can exchange messages; the page
 asks first and tells you what happens if the list of the device is full.
