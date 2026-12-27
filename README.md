@@ -67,8 +67,8 @@ badges and buttons. It shows what Home Assistant has stored, so it opens at once
 off. With several devices you choose one at the top left.
 
 **Contacts** with search, type filter and six ways to sort. Home Assistant keeps its own contact list next to the one of the
-device: every node the device hears is noted there, also when the list of the device is full. The arrows change between all
-contacts, those on the device and those only in Home Assistant (badge **HA**).
+device: every node the device hears is noted there, also when the list of the device is full. All are in one
+list: the badge **HA** at the right marks those only Home Assistant has, all others are on the device.
 
 ![Contact list](docs/images/contacts.png)
 

@@ -104,7 +104,7 @@ class McTermPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), sel: null, person: null, page: null, view: 0, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true, msg: null, trail: [] });
+    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), sel: null, person: null, page: null, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true, msg: null, trail: [] });
   }
   set hass(h) { const first = !this._hass; this._hass = h; if (first) this.start(); }
   set narrow(v) { this._narrow = v; }
@@ -130,11 +130,15 @@ class McTermPanel extends HTMLElement {
     this.app = div("app", this.bar, this.off, this.alm, this.main, this.foot);
     this.shadowRoot.append(el("link", { rel: "stylesheet", href: "/mcterm_static/leaflet.css" }), el("style", { textContent: CSS }), this.app);
     // Reading on a wall display is not reading: messages are marked as read only after somebody used the page.
+    // A row that is drawn again between press and release loses the click: changes wait until the button or finger is up.
+    this.shadowRoot.addEventListener("pointerdown", () => { this.held = []; clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 5000); }, true);
     this.shadowRoot.addEventListener("pointerdown", () => { if (!this.touched) { this.touched = true; this.markRead(); } });
     await this.load();
   }
-  connectedCallback() { if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); }
-  disconnectedCallback() { clearInterval(this.clock); this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
+  free = () => { clearTimeout(this.heldT); const list = this.held || []; this.held = null; for (const e of list) this.event(e); };
+  up = () => { if (this.held) { clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 60); } };  // the click comes right after
+  connectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.addEventListener(x, this.up, true); if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); }
+  disconnectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.removeEventListener(x, this.up, true); clearInterval(this.clock); this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
   async load() {
     const gen = (this.gen = (this.gen || 0) + 1);
     try {
@@ -174,6 +178,7 @@ class McTermPanel extends HTMLElement {
     const b = this.board;
     if (!b) return;
     if (e.type === "radio") return this.blink(e.sending);
+    if (this.held) return this.held.push(e);
     if (e.type === "messages") {
       for (const m of e.messages) this.history.set(m.id, m);
       this.learn(e.messages); this.renderFoot();
@@ -205,7 +210,7 @@ class McTermPanel extends HTMLElement {
     clearTimeout(this.ledT); this.ledT = setTimeout(() => this.led.classList.remove("rx", "tx"), 250);
   }
   soon() {  // a busy mesh: draw at most once a second
-    this.later ??= setTimeout(() => { this.later = null; if (this.tab === "contacts" && !this.person) this.fill?.(); else if (this.tab === "map") this.markers(); }, 1000);
+    this.later ??= setTimeout(() => { this.later = null; if (this.held) return this.soon(); if (this.tab === "contacts" && !this.person) this.fill?.(); else if (this.tab === "map") this.markers(); }, 1000);
   }
   learn(rows, fresh) { if (fresh) this.colors = new Map(); for (const m of rows) if (m.color != null) this.colors.set(m.sender, m.color); }
   // The colour Home Assistant remembers for a writer; everybody else gets one from the name.
@@ -329,9 +334,6 @@ class McTermPanel extends HTMLElement {
       this.via(c), point(c.gps) ? badge("gp", "GPS") : null, +c.favorite ? badge("fv", "FAV") : null, badge("t" + c.type, TYPE[c.type] || "?")];
   }
   renderContacts() {
-    const views = ["Contacts", "On the device", "Only in Home Assistant"], logged = this.board.log.log_contacts;
-    if (!logged) this.view = 0;
-    const turn = (n) => { this.view = (this.view + n + 3) % 3; this.limit = FIRST; this.renderContacts(); };
     const head = el("span", { className: "htl" }), box = el("div", { className: "mc" });
     const sort = btn(SORTS[this.sort], () => { this.sort = (this.sort + 1) % SORTS.length; sort.textContent = SORTS[this.sort]; this.fill(); });
     const find = el("input", { placeholder: "Search name or key...", ariaLabel: "Search", value: this.query, oninput: () => { this.query = find.value; this.limit = FIRST; this.fill(); } });
@@ -340,11 +342,11 @@ class McTermPanel extends HTMLElement {
       kinds.forEach((k, i) => k.classList.toggle("on", !this.kinds.size || this.kinds.has(i + 1)));
       const q = this.query.trim().toLowerCase(), here = this.board.position, last = new Map();
       if (this.sort === 2) for (const m of this.history.values()) if (m.kind === "dm") last.set(m.key, Math.max(m.when, last.get(m.key) || 0));
-      let rows = this.contacts().filter((c) => (!this.view || (this.view === 1) === !!c.on) && (!this.kinds.size || this.kinds.has(c.type)) && (!q || (c.name || "").toLowerCase().includes(q) || c.pubKey.toLowerCase().startsWith(q)));
+      let rows = this.contacts().filter((c) => (!this.kinds.size || this.kinds.has(c.type)) && (!q || (c.name || "").toLowerCase().includes(q) || c.pubKey.toLowerCase().startsWith(q)));
       const heard = (a, b) => (b.seen || 0) - (a.seen || 0), dist = (c) => { const p = point(c.gps); return here && p ? far(here, p) : 1e9; }, msg = (c) => last.get(c.pubKey.slice(0, 16).toLowerCase()) || 0;
       if (this.sort === 5) rows = rows.filter((c) => c.type === 2 && now() - c.seen > ONLINE[this.board.online_idx] * 3600);
       rows.sort([heard, (a, b) => this.nameOf(a).localeCompare(this.nameOf(b)), (a, b) => msg(b) - msg(a) || heard(a, b), (a, b) => dist(a) - dist(b), (a, b) => (+b.favorite || 0) - (+a.favorite || 0) || heard(a, b), heard][this.sort]);
-      head.textContent = views[this.view] + " " + rows.length;
+      head.textContent = "Contacts " + rows.length;
       const top = box.scrollTop;
       box.replaceChildren(...rows.slice(0, this.limit).map((c) => {
         const d = this.sort === 3 && here && point(c.gps) ? badge("gp", far(here, point(c.gps)).toFixed(1) + " km") : null;
@@ -352,7 +354,7 @@ class McTermPanel extends HTMLElement {
       }), rows.length > this.limit ? div("emp", btn(`Show more (${rows.length - this.limit})`, () => { this.limit += FIRST; this.fill(); })) : rows.length ? "" : div("emp", "No contacts"));
       box.scrollTop = top;
     };
-    this.main.replaceChildren(div("hdr", logged ? btn("◀", () => turn(-1), "", { ariaLabel: "Previous list" }) : null, head, sort, this.board.admin ? btn("+ Add", () => this.addPerson(), "", { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }) : null, logged ? btn("▶", () => turn(1), "", { ariaLabel: "Next list" }) : null),
+    this.main.replaceChildren(div("hdr", head, sort, this.board.admin ? btn("+ Add", () => this.addPerson(), "", { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }) : null),
       div("kr", el("div", { className: "kk", textContent: "Search" }), div("kc", find), el("span", { className: "bgs" }, ...kinds)), box);
     this.fill();
   }
