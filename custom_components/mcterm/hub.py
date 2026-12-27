@@ -366,6 +366,8 @@ class McTermHub:
             "repeats": [str(r).strip("[]").upper() for r in raw.get("repeaters") or []],
             "rssi": _rssi(raw),
             "sf": raw.get("sf"),
+            "foff": raw.get("foff"),
+            "gain": raw.get("gain"),
             "sent": int(raw.get("sent") or 0),
             "route": str(raw.get("route") or ""),
             "badge": str(raw.get("badge") or ""),

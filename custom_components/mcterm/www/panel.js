@@ -537,6 +537,7 @@ class McTermPanel extends HTMLElement {
         m.out && this.canWrite ? btn("Resend", () => this.act("send", { kind: m.kind, key: m.key, text: m.text }, "Sent")) : null, !m.out && m.sender && this.canWrite ? btn("Reply", () => { back(); this.mention(m.sender, m); }, "p") : null),
       div("mc", sh("Message Body"), div("bdy", this.body(full)),
         sh("Delivery / Route"), dm && m.delivery ? kv("Delivery", m.delivery + (m.delivery === "Delivered" && trip >= 0 ? ` (${trip} ms)` : "")) : null, m.rssi ? kv("RSSI", m.rssi + "dBm") : null, m.snr != null ? kv("SNR", (+m.snr).toFixed(2) + "dB") : null,
+        m.gain && !m.out ? kv("Frequency offset", (m.foff > 0 ? "+" : "") + m.foff + " Hz") : null, m.gain && !m.out ? kv("Receiver gain", m.gain + " of 13" + (m.gain === 13 ? " (full)" : " (reduced by a strong signal)")) : null,
         m.sf ? kv("LoRa SF", (m.out ? "sent on " : "received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null,
         kv("Route", el("div", { className: "kv" }, this.ways(m), path.length ? div("way", ...this.dots((m.out ? path : [...path].reverse()).map((id) => this.hop(id)))) : null)),
         path.length || !m.out ? div("ab", m.out ? this.wayButton("Show Path On Map", here, path, other, "p") : this.wayButton("Show Path On Map", other, path, here, "p")) : null,

@@ -94,6 +94,9 @@ channel sets where your messages go out, and the field for the text shows it. A 
 **Mgmt > Radio** adds, changes and removes the SFs, **Mgmt > Advert** sets the one for your adverts. The choice per channel needs
 the current MC-Term firmware.
 
+The detail of a received message shows **Frequency offset** (the sender's frequency against that of your device) and
+**Receiver gain** (Wio-LR2021 Dev Kit): 13 of 13 is normal, a lower value means a strong signal nearby made the receiver less sensitive.
+
 **Paths and repeats:** behind the name of a message stands its way in short, for example `[3H 2r]`: over 3 hops, 2 repeats
 heard. The badges and buttons at the right are those of the device: region, route, **Del**, **RPL**, and **Q1**/**Q2** for
 your quick replies. A click on the message opens its details: delivery and route with every repeater of the path, repeats, signal,
