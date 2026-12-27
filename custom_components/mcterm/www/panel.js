@@ -54,9 +54,14 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .who{display:inline-block;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin-right:6px;padding:0 9px;border-radius:10px;line-height:19px;font-size:12px;font-weight:600;border:1px solid currentColor;background:#0b1018;cursor:pointer}
 .st{white-space:nowrap;color:var(--mu);font-size:11px;margin-right:6px}.msg .tm{background:none;border:0;padding:0;cursor:pointer}.msg .tm:hover{text-decoration:underline}
 .hop{background:none;border:0;padding:0;font-size:inherit;line-height:inherit;text-align:left;color:inherit}button.hop{cursor:pointer}button.hop:hover{text-decoration:underline}.hop i,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-style:normal;color:var(--mu)}.way{margin-top:4px;font-size:11px;line-height:1.6}.mut{color:var(--mu)}.cdh{padding:2px 0}.cdh .nam{text-decoration:underline;font-weight:600}
-.ab{display:flex;gap:4px;padding:5px 7px;flex-wrap:wrap;border-bottom:1px solid var(--ln)}.kr .kv{flex:1;min-width:0}.bdy{padding:6px 7px;background:var(--pn);border-bottom:1px solid var(--ln);font-size:13px}.mini{height:160px;border-bottom:1px solid var(--ln);background:#0b1018;z-index:0;position:relative}.b.sf{background:#2a1c40;border-color:#7a55c0;color:#cdb0ff}.tx{white-space:pre-wrap;overflow-wrap:anywhere}.tx a{color:#8cc8ff}.at{font-weight:700}
+.ab{display:flex;gap:4px;padding:5px 7px;flex-wrap:wrap;border-bottom:1px solid var(--ln)}.kr .kv{flex:1;min-width:0}.bdy{padding:6px 7px;background:var(--pn);border-bottom:1px solid var(--ln);font-size:13px}.mini{height:160px;border-bottom:1px solid var(--ln);background:#0b1018;z-index:0;position:relative}.b.sf{background:#123a34;border-color:#2a8a78;color:#8ff0dc}.tx{white-space:pre-wrap;overflow-wrap:anywhere}.tx a{color:#8cc8ff}.at{font-weight:700}
 .sep{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:11px;padding:5px 8px}.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--ln)}.sep.fresh{color:#f0801a}
 .sr{display:flex;gap:5px;align-items:center;flex:none;padding:6px 7px;border-top:1px solid var(--ln);background:#0d1220}.sr input{min-height:30px;font-size:13px}.cnt{color:var(--mu);font-size:11px;font-variant-numeric:tabular-nums}.cnt.over{color:#ff8a8a}
+.hdr select{background:#2a3246;border:1px solid var(--ln);border-radius:3px;min-height:25px;max-width:130px;font-size:12px}
+.sfs{display:flex;flex-direction:column;gap:8px;padding:8px 7px 10px;background:var(--pn);border-bottom:1px solid var(--ln);font-size:11px;color:var(--mu)}.sfs>*{width:100%;max-width:720px}.sfs b{font-size:13px;color:var(--tx)}
+.sfc{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;border:1px solid var(--ln);border-left:4px solid var(--gn);border-radius:10px;background:#0f1622;padding:8px 10px}.sfc.std{border-left-color:var(--ac)}.sfc.wait{border-left-color:#e6a23c}.sfc.edit{border-left-color:var(--ac);flex-direction:column;align-items:stretch;gap:8px}
+.sfc .big{font-size:20px;font-weight:700;line-height:1.1;min-width:48px;color:var(--tx)}.sfc small{display:block;font-size:11px;font-weight:400;color:var(--mu)}.sfc .say{flex:1 1 150px;min-width:0}.sfc .say b{display:block;color:#5fd39a}.sfc.std .say b{color:var(--ac)}.sfc.wait .say b{color:#e6a23c}.sfc .two{display:flex;gap:8px}
+.sfg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.sfg button,.sfadd{min-height:34px;border-radius:8px;border:1px solid var(--ln);background:#1a2336;color:var(--tx);cursor:pointer;padding:3px 4px}.sfg .on{border-color:var(--ac);background:#2c4a78;font-weight:700}.sfg small{font-size:10px;line-height:1.15}.sfg :disabled{opacity:.45;cursor:default}.sfs .sfadd{border:1px dashed var(--ac);background:none;color:var(--ac);font-weight:700}
 .down{position:absolute;right:16px;bottom:56px;z-index:3}
 #map{flex:1;min-height:0;z-index:0;background:#0b1018}#map.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
 .mapw{flex:1;min-height:0;display:flex;position:relative}.mtl{position:absolute;right:8px;top:8px;z-index:2;display:flex;gap:4px;align-items:flex-start}.mtl .btn.on{background:#55d78b;color:#000}
@@ -138,14 +143,25 @@ class McTermPanel extends HTMLElement {
   free = () => { clearTimeout(this.heldT); const list = this.held || []; this.held = null; for (const e of list) this.event(e); };
   up = () => { if (this.held) { clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 60); } };  // the click comes right after
   connectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.addEventListener(x, this.up, true); if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); }
-  disconnectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.removeEventListener(x, this.up, true); clearInterval(this.clock); this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
-  async load() {
+  disconnectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.removeEventListener(x, this.up, true); clearInterval(this.clock); clearTimeout(this.lateT); this.conn?.removeEventListener("ready", this.resume); this.conn = null; this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
+  // The browser was away (phone asleep, Home Assistant restarted): events that were missed do not come again.
+  resume = () => this.catchUp(0);
+  async catchUp(n) {
+    clearTimeout(this.lateT);
+    if (!this.isConnected || !this.entry) return;
+    try {
+      if (!(await this.ws("boards")).some((b) => b.entry_id === this.entry)) throw new Error("not loaded yet");
+      await this.load(true);
+    } catch { if (n < 40) this.lateT = setTimeout(() => this.catchUp(n + 1), 3000); }
+  }
+  async load(again) {
+    if (this.conn !== this._hass.connection) { this.conn?.removeEventListener("ready", this.resume); this.conn = this._hass.connection; this.conn.addEventListener("ready", this.resume); }
     const gen = (this.gen = (this.gen || 0) + 1);
     try {
       [this.boards, this.pages] = await Promise.all([this.ws("boards"), this.ws("pages")]);
       const want = this.config?.device ? (b) => b.device_id === this.config.device : (b) => b.entry_id === localStorage.mctermBoard;
       if (!this.board) this.entry = (this.boards.find(want) || (this.config?.device ? null : this.boards[0]))?.entry_id;
-      this.unsub?.(); this.unsub = null;
+      Promise.resolve(this.unsub?.()).catch(() => {}); this.unsub = null;
       if (this.entry) {
         const unsub = await this._hass.connection.subscribeMessage((e) => this.event(e), { type: "mcterm/subscribe", entry_id: this.entry });
         if (gen !== this.gen) return unsub();
@@ -156,7 +172,12 @@ class McTermPanel extends HTMLElement {
         this.history = new Map(rows.map((m) => [m.id, m])); this.learn(rows, true);
       }
     } catch (e) { this.note(e, true); }
-    this.render();
+    if (!again || !this.board) return this.render();
+    // The same page with fresh data: text that is being written and the place in the list stay.
+    this.renderBar(); this.renderFoot();
+    if (this.tab === "msgs" && this.sel) { if (!this.msg) { this.renderTop(); this.renderMsgs(); } }
+    else if (this.tab === "mgmt" && this.page) this.refreshPage(new Set(["settings"]));
+    else if (this.tab === "contacts" && !this.person) this.fill?.(); else this.renderMain();
   }
   note(text, bad) {
     this.toast?.remove(); clearTimeout(this.toastT);
@@ -199,7 +220,8 @@ class McTermPanel extends HTMLElement {
       if (big) return this.render();
       if (what.has("contacts")) { this.near = null; this.soon(); }
       if (this.tab === "msgs" && what.has("channels") && !this.sel) this.renderMain();
-      if (this.tab === "msgs" && what.has("channels") && this.sel && !this.msg) this.renderTop();
+      if (this.tab === "msgs" && (what.has("channels") || what.has("settings")) && this.sel && !this.msg) this.renderTop();
+      if (this.tab === "msgs" && this.sel && !this.msg && old.newest_top !== b.newest_top) this.renderMsgs(true);
       if (this.tab === "mgmt" && this.page) this.refreshPage(what);
     }
   }
@@ -222,7 +244,7 @@ class McTermPanel extends HTMLElement {
 
   render() { this.setAttribute("tab", this.tab); this.renderBar(); this.renderFoot(); this.renderMain(); }
   go(tab) { this.leave(() => { if (tab === this.tab) { this.sel = this.person = this.page = null; } this.msg = null; this.trail = []; this.tab = tab; this.render(); }); }
-  leave(run) { this.dirty.size ? this.confirm("Unsaved changes", "Leave this page without saving?", "Leave", () => { this.dirty.clear(); run(); }) : run(); }
+  leave(run) { const go = () => { this.sfEdit = null; run(); }; this.dirty.size ? this.confirm("Unsaved changes", "Leave this page without saving?", "Leave", () => { this.dirty.clear(); go(); }) : go(); }
   stamp(sec, full) {
     const b = this.board, d = new Date(sec * 1000), [y, m, t] = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())], h = d.getHours();
     const clock = (b.clock12 ? h % 12 || 12 : two(h)) + ":" + two(d.getMinutes()) + (full === "sec" ? ":" + two(d.getSeconds()) : "") + (b.clock12 ? (h < 12 ? " AM" : " PM") : "");
@@ -435,29 +457,59 @@ class McTermPanel extends HTMLElement {
   renderTop() {
     const s = this.sel, dm = s.kind === "dm", chan = dm ? null : this.board.channels.find((c) => c.name === s.key), lock = { disabled: !this.canEdit, title: this.canEdit ? "" : this.why };
     this.top.replaceChildren(btn("← Back", () => { this.sel = null; this.renderMain(); }), el("span", { className: "htl", style: dm ? "color:" + this.tint(s.title) : "", textContent: (chan?.private ? "🔒 " : "") + s.title }),
-      ...(chan && this.board.admin ? [btn("Scope: " + (chan.unscoped ? "*" : chan.scope || "Def"), () => this.pickScope(chan), "", lock), btn("Del", () => this.confirm("Delete channel", `Delete ${chan.name} with all its messages, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("channel", { action: "delete", name: chan.name }, "Channel deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []),
+      ...(chan && this.board.admin ? [this.scopeBtn = btn("", () => this.pickScope(chan), "", lock), this.sfPick(chan), btn("Del", () => this.confirm("Delete channel", `Delete ${chan.name} with all its messages, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("channel", { action: "delete", name: chan.name }, "Channel deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []),
       ...(dm && this.board.admin ? [btn("Del chat", () => this.confirm("Delete conversation", `Delete all messages with ${s.title}, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("delete", { thread: s.key }, "Deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []));
+    this.goesOut();
+  }
+  // --- several LoRa SFs (boards that hear more than one at a time) ---
+  sfName(n) { return n === 255 ? "All SF" : "SF" + n; }
+  sfPick(chan) {
+    const [std, ...more] = this.board.sfs || [];
+    if (!std) return null;
+    const list = [[0, `SF${std} (normal)`], ...more.map((n) => [n, "SF" + n]), [255, "All SFs"]];
+    if (!list.some(([v]) => v === chan.sf)) list.push([chan.sf, "SF" + chan.sf + (chan.sf === std ? "" : " (not in use now)")]);
+    return el("select", { title: this.canEdit ? "LoRa SF this channel is sent on" : this.why, ariaLabel: "LoRa SF", disabled: !this.canEdit, onchange: async (e) => {
+      const sf = +e.target.value;
+      if (!(await this.act("channel", { action: "sf", name: chan.name, sf }, sf === 255 ? "This channel is sent on every SF: each message takes the airtime of all of them" : "Saved"))) this.renderTop();
+    } }, ...list.map(([v, t]) => el("option", { value: v, textContent: t, selected: v === chan.sf })));
+  }
+  // The channel message that is being answered, as long as the text still starts with the inserted name.
+  answered() {
+    const a = this.reply, text = this.input?.value.trimStart(), m = a && this.sel?.kind === "channel" && a.key === this.sel.key && text && text.startsWith(a.start) ? this.history.get(a.id) : null;
+    return m?.on ? m : null;
+  }
+  // Scope button and SF badge at the text field: what the next message goes out with.
+  goesOut() {
+    const s = this.sel, chan = s?.kind === "channel" ? this.board.channels.find((c) => c.name === s.key) : null, sfs = this.board.sfs || [], m = this.answered();
+    if (chan && this.scopeBtn) this.scopeBtn.textContent = m?.scope && m.scope !== "?" && +this.value("node.msg_reply_scope") ? "Reply: " + m.scope.replace(/^#/, "") : "Scope: " + (chan.unscoped ? "*" : chan.scope || "Def");
+    if (!this.sfOut) return;
+    const same = m && sfs.includes(m.sf), sf = same ? m.sf : chan && (chan.sf === 255 || sfs.includes(chan.sf)) ? chan.sf : sfs[0];
+    this.sfOut.replaceChildren(...(chan && sfs.length ? [badge("sf", this.sfName(sf), same ? `This reply goes out on SF${sf}, where the message was received` : sf === 255 ? "This message goes out on every SF in use" : `This message goes out on SF${sf} (choice for this channel: page header)`)] : []));
   }
   renderChat() {
     const b = this.board, s = this.sel, id = s.kind + s.key, dm = s.kind === "dm", ok = this.canWrite && (dm || b.channels.some((c) => c.name === s.key));
     const input = (this.input = el("input", { placeholder: ok ? "type message..." : !b.connected ? "Device offline: read only" : !b.write ? "Read only" : "Sending is off (HA Access on the device)", ariaLabel: "Message", autocomplete: "off", disabled: !ok, value: this.drafts[id] || "", oninput: () => { this.drafts[id] = input.value; size(); }, onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); send(); } } }));
     const left = el("span", { className: "cnt" }), go = btn("Send", () => send(), "p");
-    const size = (this.size = () => { const n = bytes(input.value.trim()); left.textContent = b.max_text - n + "/" + b.max_text; left.classList.toggle("over", n > b.max_text); go.disabled = !ok || !n || n > b.max_text; });
-    const send = async () => { if (go.disabled) return; go.disabled = true; if (await this.act("send", { kind: s.kind, key: s.key, text: input.value.trim() })) { input.value = ""; delete this.drafts[id]; this.mark = null; } size(); input.focus(); };
+    this.sfOut = el("span");
+    const size = (this.size = () => { this.goesOut(); const n = bytes(input.value.trim()); left.textContent = b.max_text - n + "/" + b.max_text; left.classList.toggle("over", n > b.max_text); go.disabled = !ok || !n || n > b.max_text; });
+    const send = async () => { if (go.disabled) return; go.disabled = true; if (await this.act("send", { kind: s.kind, key: s.key, text: input.value.trim(), reply: this.answered()?.id || "" })) { input.value = ""; this.reply = null; delete this.drafts[id]; this.mark = null; } size(); input.focus(); };
     const quick = b.quick[0] && ok ? btn("Q", () => { input.value = b.quick[0]; input.oninput(); input.focus(); }, "", { title: b.quick[0] }) : null;
     this.top = div("hdr"); this.msgs = el("div", { className: "mc", onscroll: () => (this.down.hidden = this.atEnd(200)) });
-    this.down = btn("▼ Latest", () => (this.msgs.scrollTop = this.msgs.scrollHeight), "p down", { hidden: true });
-    this.main.replaceChildren(this.top, dm ? div("leg", badge("", "Pending"), "not yet acked", badge("", "Delivered"), "acked") : div("leg", badge("D", "D"), "Direct", badge("F", "F"), "Flood", badge("H", "H"), "Hop count", badge("sc", "*"), "Scope (* = none)"), this.msgs, this.down, div("sr", quick, input, left, go));
+    this.down = btn("", () => this.toNewest(), "p down", { hidden: true });
+    this.main.replaceChildren(this.top, dm ? div("leg", badge("", "Pending"), "not yet acked", badge("", "Delivered"), "acked") : div("leg", badge("D", "D"), "Direct", badge("F", "F"), "Flood", badge("H", "H"), "Hop count", badge("sc", "*"), "Scope (* = none)"), this.msgs, this.down, div("sr", quick, this.sfOut, input, left, go));
     this.renderTop(); size(); this.renderMsgs(true);
   }
-  atEnd(slack) { const x = this.msgs; return x.scrollHeight - x.scrollTop - x.clientHeight < slack; }
-  mention(name) { if (this.input.disabled) return; this.input.value = `@[${name}] ` + this.input.value.replace(/^@\[[^\]]*\] ?/, ""); this.input.oninput(); this.input.focus(); }
+  // Mgmt > Messages > Newest Messages: with Top the list is turned around, its end is the first row.
+  atEnd(slack) { const x = this.msgs; return (this.board.newest_top ? x.scrollTop : x.scrollHeight - x.scrollTop - x.clientHeight) < slack; }
+  toNewest() { this.msgs.scrollTop = this.board.newest_top ? 0 : this.msgs.scrollHeight; }
+  mention(name, m) { if (this.input.disabled) return; this.answer(m, `@[${name}]`); this.input.value = `@[${name}] ` + this.input.value.replace(/^@\[[^\]]*\] ?/, ""); this.input.oninput(); this.input.focus(); }
+  answer(m, start) { this.reply = m?.kind === "channel" ? { id: m.id, key: m.key, start } : null; }
   quick(m, n) {
     const text = this.board.quick[n];
     if (!text) return this.note(`QuickR${n} not set`);
     // (HC) hop count, (HP) path, (SNR), (RSSI): the values of the message that is answered
     const fill = { HC: m.hops == null || m.hops < 0 ? "--" : `${m.hops & 63} Hop${(m.hops & 63) === 1 ? "" : "s"}`, HP: (m.path || []).map((x) => `[${x}]`).join() || "--", SNR: "SNR:" + (m.snr == null ? "--" : (+m.snr).toFixed(1) + "dB"), RSSI: "RSSI:" + (m.rssi ? m.rssi + "dBm" : "--") };
-    if (!this.input.disabled) { this.input.value = (m.out ? "" : `@[${m.sender}] `) + text.replace(/[([](HC|HP|SNR|RSSI)[)\]]/g, (_, k) => fill[k]); this.input.oninput(); this.input.focus(); }
+    if (!this.input.disabled) { this.answer(m, m.out ? "" : `@[${m.sender}]`); this.input.value = (m.out ? "" : `@[${m.sender}] `) + text.replace(/[([](HC|HP|SNR|RSSI)[)\]]/g, (_, k) => fill[k]); this.input.oninput(); this.input.focus(); }
   }
   body(text) {
     const out = el("span", { className: "tx" }); let at = 0;
@@ -480,9 +532,9 @@ class McTermPanel extends HTMLElement {
   renderDetail(m) {
     const dm = m.kind === "dm", full = (m.sender ? m.sender + ": " : "") + m.text, path = m.path || [], reps = m.repeats || [], here = this.board.position, raw = m.route || "", num = (k) => +(new RegExp(k + ":(\\d+)").exec(raw)?.[1] ?? NaN);
     const kv = (k, v) => this.line(k, v instanceof Node ? v : el("span", { className: "kv", textContent: v })), sh = (x) => div("sh", x), who = dm ? this.contacts().find((c) => c.pubKey.toLowerCase().startsWith(m.key)) : m.out ? null : this.find(m.sender), other = point(who?.gps);
-    const back = () => { this.msg = null; this.renderMain(); if (this.at != null) this.msgs.scrollTop = this.at; this.at = null; }, trip = num("trip"), wait = num("wait"), read = num("read");
+    const back = () => { const at = this.at, place = () => { if (this.msgs) this.msgs.scrollTop = at; }; this.msg = this.at = null; this.renderMain(); if (at != null) { place(); requestAnimationFrame(place); } }, trip = num("trip"), wait = num("wait"), read = num("read");
     this.main.replaceChildren(div("hdr", btn("← Back", back), el("span", { className: "htl", textContent: m.title }), this.canEdit ? btn("Del", () => this.remove(m), "r") : null, btn("Copy", () => this.copy(m.text)),
-        m.out && this.canWrite ? btn("Resend", () => this.act("send", { kind: m.kind, key: m.key, text: m.text }, "Sent")) : null, !m.out && m.sender && this.canWrite ? btn("Reply", () => { back(); this.mention(m.sender); }, "p") : null),
+        m.out && this.canWrite ? btn("Resend", () => this.act("send", { kind: m.kind, key: m.key, text: m.text }, "Sent")) : null, !m.out && m.sender && this.canWrite ? btn("Reply", () => { back(); this.mention(m.sender, m); }, "p") : null),
       div("mc", sh("Message Body"), div("bdy", this.body(full)),
         sh("Delivery / Route"), dm && m.delivery ? kv("Delivery", m.delivery + (m.delivery === "Delivered" && trip >= 0 ? ` (${trip} ms)` : "")) : null, m.rssi ? kv("RSSI", m.rssi + "dBm") : null, m.snr != null ? kv("SNR", (+m.snr).toFixed(2) + "dB") : null,
         m.sf ? kv("LoRa SF", (m.out ? "sent on " : "received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null,
@@ -502,25 +554,33 @@ class McTermPanel extends HTMLElement {
   find(name) { const hit = this.contacts().filter((c) => c.name === name); return hit.length === 1 ? hit[0] : null; }
   renderMsgs(jump) {
     if (!this.sel || !this.msgs) return;
-    const box = this.msgs, end = jump || this.atEnd(60), top = box.scrollTop, dm = this.sel.kind === "dm", self = `@[${this.board.name}]`, out = [];
+    const box = this.msgs, up = !!this.board.newest_top; if (up !== this.wasUp) { this.wasUp = up; this.at = null; jump = true; }
+    const end = jump || this.atEnd(60), top = box.scrollTop, dm = this.sel.kind === "dm", self = `@[${this.board.name}]`, out = [];
     const all = [...this.history.values()].filter((m) => this.of(m)).sort((a, b) => a.when - b.when), rows = all.slice(-this.shown);
-    if (all.length > rows.length) out.push(div("emp", btn("Show older messages", () => { const h = box.scrollHeight; this.shown += PAGE; this.renderMsgs(); box.scrollTop = box.scrollHeight - h; })));
+    const older = all.length > rows.length ? div("emp", btn("Show older messages", () => { const h = box.scrollHeight, t = box.scrollTop; this.shown += PAGE; this.renderMsgs(); box.scrollTop = up ? t : box.scrollHeight - h; })) : null;
+    // Top, reading older messages: the first visible row stays where it is while new ones come in above it.
+    const y0 = box.getBoundingClientRect().top, hold = up && !end ? [...box.querySelectorAll(".msg")].find((x) => x.getBoundingClientRect().bottom > y0) : null, holdY = hold?.getBoundingClientRect().top;
+    if (up) rows.reverse(); else if (older) out.push(older);
     let day = "";
     for (const m of rows) {
       const d = new Date(m.when * 1000).toDateString(), hops = m.hops == null || m.hops < 0 ? null : m.hops & 63;
       if (d !== day) { out.push(div("sep", this.stamp(m.when).split(" ")[0])); day = d; }
-      if (m.id === this.mark) out.push(div("sep fresh", "New messages"));
+      if (m.id === this.mark && !up) out.push(div("sep fresh", "New messages"));
       const mine = m.out, way = mine ? (m.flood ? badge("F", "F", "Sent by flood") : null) : hops == null ? null : hops ? badge("H", hops + "H", hops + " hops") : m.flood ? badge("F", "F", "Flood, heard directly") : badge("D", "D", "Direct");
-      out.push(el("div", { className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : ""), onclick: (e) => { if (!e.target.closest("button,a,.who") && !String(this.shadowRoot.getSelection?.() || getSelection())) { this.at = this.atEnd(60) ? null : box.scrollTop; this.msg = m.id; this.renderMain(); } } },
+      out.push(el("div", { mid: m.id, className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : ""), onclick: (e) => { if (!e.target.closest("button,a,.who") && !String(this.shadowRoot.getSelection?.() || getSelection())) { this.at = this.atEnd(60) ? null : box.scrollTop; this.msg = m.id; this.renderMain(); } } },
         el("span", { className: "acts" }, dm ? null : badge("sc", (m.scope || "*").replace(/^#/, ""), !m.scope ? "Sent without scope (all repeaters)" : m.scope === "?" ? "Sent with a scope this device does not know" : "Sent with scope " + m.scope), m.sf ? badge("sf", m.sf === 255 ? "All SF" : "SF" + m.sf, (mine ? "Sent on " : "Received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null, way,
-          this.canEdit ? btn("Del", () => this.remove(m), "r", { title: "Delete message" }) : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender), "p", { title: "Reply to sender" }) : null, ...(this.canWrite ? [1, 2].map((n) => btn("Q" + n, () => this.quick(m, n), "", { title: "Quick reply " + n })) : [])),
+          this.canEdit ? btn("Del", () => this.remove(m), "r", { title: "Delete message" }) : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender, m), "p", { title: "Reply to sender" }) : null, ...(this.canWrite ? [1, 2].map((n) => btn("Q" + n, () => this.quick(m, n), "", { title: "Quick reply " + n })) : [])),
         el("span", { className: "tm", textContent: this.stamp(m.when) }), m.sender ? this.name(m) : null,
         mine && m.delivery ? el("span", { className: "st", textContent: "→ " + m.delivery }) : null, m.badge ? el("span", { className: "st", textContent: m.badge, title: (dm ? "Delivery / retry / route" : "Route") + " (F flood, D direct, nH hops) / heard repeats: " + m.badge }) : null, this.body(m.text)));
+      if (m.id === this.mark && up) out.push(div("sep fresh", "New messages"));
     }
+    if (up && older) out.push(older);
     box.replaceChildren(...(rows.length ? out : [div("emp", "No messages")]));
-    box.scrollTop = end ? box.scrollHeight : top;
-    if (jump) requestAnimationFrame(() => (box.scrollTop = box.scrollHeight));
-    this.down.hidden = this.atEnd(200); this.markRead();
+    if (end) this.toNewest(); else box.scrollTop = top;
+    const kept = hold && [...box.querySelectorAll(".msg")].find((x) => x.getAttribute("mid") === hold.getAttribute("mid"));
+    if (kept) box.scrollTop += kept.getBoundingClientRect().top - holdY;
+    if (jump) requestAnimationFrame(() => this.toNewest());
+    this.down.textContent = up ? "▲ Latest" : "▼ Latest"; this.down.hidden = this.atEnd(200); this.markRead();
   }
   markRead() {
     if (this.touched && this.tab === "msgs" && this.sel && this.canWrite && document.visibilityState === "visible" && [...this.history.values()].some((m) => m.unread && this.of(m))) this.act("read", { kind: this.sel.kind, key: this.sel.key });
@@ -580,8 +640,8 @@ class McTermPanel extends HTMLElement {
 
   // --- Mgmt ---
   value(path) { const [g, k] = path.split("."); return this.board.settings?.[g]?.[k]; }
-  needs(text) {
-    return String(text || "").split(" ").filter(Boolean).every((part) => { const not = part[0] === "!", [path, want] = part.replace("!", "").split("="), v = this.dirty.has(path) ? this.dirty.get(path) : this.value(path); return not !== (want == null ? !["", "0", "false", "null", "undefined"].includes(String(v)) : String(+v) === want); });
+  needs(text) {  // "a.b" is on, "!a.b" is off, "a.b=3" has this value, "?a.b" the device knows the setting
+    return String(text || "").split(" ").filter(Boolean).every((part) => { if (part[0] === "?") return this.value(part.slice(1)) != null; const not = part[0] === "!", [path, want] = part.replace("!", "").split("="), v = this.dirty.has(path) ? this.dirty.get(path) : this.value(path); return not !== (want == null ? !["", "0", "false", "null", "undefined"].includes(String(v)) : String(+v) === want); });
   }
   open(id) { this.leave(() => { this.page = id; this.renderMain(); }); }
   tiles() {
@@ -597,7 +657,7 @@ class McTermPanel extends HTMLElement {
     const tiles = this.tiles(), at = tiles.findIndex((t) => t.id === this.page), page = tiles[at];
     if (!page) { this.page = null; return this.renderMgmt(); }
     const step = (n) => btn(n < 0 ? "◀" : "▶", () => this.open(tiles[at + n].id), "", { disabled: !tiles[at + n], ariaLabel: n < 0 ? "Previous page" : "Next page" });
-    this.save = btn("Save", () => this.saveAll(), "p", { disabled: true, hidden: !(page.rows || []).some((r) => r.k) });
+    this.save = btn("Save", () => this.saveAll(), "p", { disabled: true, hidden: !(page.rows || []).some((r) => r.k && !r.hide) });
     this.rows = div("mc");
     this.main.replaceChildren(div("hdr", btn("▦", () => this.open(null), "", { ariaLabel: "Overview", title: "Overview" }), step(-1), el("span", { className: "htl mid", textContent: page.title }), this.save, step(1)), this.rows);
     this.fillPage(page);
@@ -616,7 +676,7 @@ class McTermPanel extends HTMLElement {
   }
   line(label, ...kids) { return div("kr", el("div", { className: "kk", textContent: label }), div("kc", ...kids)); }
   fillPage(page) {
-    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? page.rows.filter((r) => this.needs(r.n)).map((r) => this.row(r)) : [];
+    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? page.rows.filter((r) => !r.hide && this.needs(r.n)).map((r) => this.row(r)) : [];
     const more = page.id === "contacts" ? [div("sh", "Blocked"), ...(this.board.settings.blocked.length ? this.board.settings.blocked.map((b) => this.line(b.name || b.key, btn("Unblock", () => this.act("action", { name: "unblock", value: b.key + " " + b.name }, "Unblocked"), "", { disabled: !this.canEdit }))) : [div("emp", "Nobody is blocked")])] : [];
     const note = !mine && page.id !== "sensors" && page.id !== "ha_alarm" && !this.canEdit ? [div("hlp", this.why + ": values can be read, not changed.")] : [];
     this.rows.replaceChildren(...note, ...own, ...rows, ...more); this.saveState();
@@ -627,6 +687,8 @@ class McTermPanel extends HTMLElement {
   row(r) {
     if (r.t === "head") return div("sh", r.l);
     if (r.t === "hint") return div("hlp", r.l);
+    if (r.t === "msf") return this.sfCards();
+    if (r.t === "advsf" && !this.board.sfs.length) return this.line(r.l, el("span", { className: "kv", textContent: `SF${this.value("node.sf")}. To choose, add another SF in Mgmt > Radio` }));
     if (r.t === "info") return this.line(r.l, el("span", { className: "kv", textContent: this.read(r.v), "data-live": r.v }));
     if (r.t === "act") return this.line(r.l, ...r.b.map(([text, name, value, cls, ask]) => btn(text, () => { const run = () => this.act("action", { name, value: name === "clock" ? this.localTime() : value }, "Done"); ask ? this.confirm(r.l, ask, text, run) : run(); }, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why })));
     const path = r.g + "." + r.k, stored = this.shownValue(r, this.value(path)), value = this.dirty.has(path) ? this.dirty.get(path) : stored, off = !this.mayEdit();
@@ -635,6 +697,7 @@ class McTermPanel extends HTMLElement {
     const drop = (list) => { if (!list.some(([v]) => String(v) === value)) list = [[value, value === "" ? "--" : value], ...list]; return el("select", { disabled: off, ariaLabel: r.l, onchange: (e) => set(e.target.value, true) }, ...list.map(([v, t, no]) => el("option", { value: v, textContent: t, disabled: !!no, selected: String(v) === value }))); };
     const picks = (items, join) => { box.classList.add("pick"); const on = new Set(items.filter((i) => i.on).map((i) => i.v)); return items.length ? items.map((i) => el("label", {}, el("input", { type: "checkbox", checked: i.on, disabled: off, onchange: (e) => { e.target.checked ? on.add(i.v) : on.delete(i.v); set(join([...on])); } }), i.l)) : [el("span", { className: "u", textContent: "Nothing to pick yet" })]; };
     if (r.t === "sel") box.append(drop(r.o));
+    else if (r.t === "advsf") box.append(drop(this.advertSfs(value)));
     else if (r.t === "presets") box.append(drop([["0", "Custom", value !== "0"], ...this.board.settings.presets.map((p, i) => [String(i + 1), `${p[0]} (${p[2] || p[1]})`, p[2]])]));
     else if (r.t === "channel") box.append(drop(this.board.channels.map((c) => [String(c.idx), `#${c.idx} ${c.name}`])));
     else if (r.t === "pct") { const n = el("span", { className: "u", textContent: value + "%" }); box.append(el("input", { type: "range", min: r.lo, max: r.hi, value, disabled: off, ariaLabel: r.l, oninput: (e) => { n.textContent = e.target.value + "%"; set(e.target.value); } }), n); }
@@ -647,6 +710,63 @@ class McTermPanel extends HTMLElement {
     if (r.u && r.t !== "pct") box.append(el("span", { className: "u", textContent: r.u }));
     line.classList.toggle("dirty", this.dirty.has(path));
     return line;
+  }
+  // Time on air of a packet in seconds (LoRa formula; the mesh uses a longer preamble up to SF8).
+  airtime(sf, cr, size = 60) {
+    const bw = +this.value("node.bw") || 62.5, sym = 2 ** sf / bw, low = sf < 7, slow = sym >= 16 || (+this.value("node.freq") > 1500 && sf > 10);
+    const data = Math.ceil((8 * size + 36 - 4 * sf + (low ? 0 : 8)) / (4 * (slow ? sf - 2 : sf))) * cr;
+    return ((sf < 9 ? 32 : 16) + (low ? 6.25 : 4.25) + 8 + data) * sym / 1000;
+  }
+  // The three places for a further SF as the device has them. state: why one that is on is not in use.
+  sfSlots() { const v = (k, i) => this.value(`ui.msf_${k}${i}`); return [1, 2, 3].map((i) => ({ i, on: !!+v("on", i), sf: +v("sf", i) || 0, cr: +v("cr", i) || 5, state: v("state", i) || "" })); }
+  // Why an SF does not go together with the others, "" if it does. The device decides in the end.
+  sfClash(sf, others) {
+    const all = [...others, sf], low = Math.min(...all), high = Math.max(...all);
+    return others.includes(sf) ? "already used" : high - low > 4 ? "too far from SF" + (sf === high ? low : high) : low >= 10 && all.length > 2 ? "only 2 SFs from SF10 up" : +this.value("node.bw") > 500 && all.length > 3 ? "only 3 SFs at this BW" : "";
+  }
+  advertSfs(value) {
+    const slots = this.sfSlots(), std = this.board.sfs[0], cr = (sf) => (sf === std ? +this.value("node.cr") : slots.find((x) => x.on && x.sf === sf)?.cr) || 5, sec = (sf) => ` (about ${this.airtime(sf, cr(sf), 123).toFixed(1)} s)`;
+    const list = [["1", `All SFs (about ${((+this.value("ui.msf_advert_ms") || 0) / 1000).toFixed(1)} s)`], ["0", "Normal, SF" + std + sec(std)], ...this.board.sfs.slice(1).map((sf) => [String(sf), "Only SF" + sf + sec(sf)])];
+    return list.some(([v]) => v === value) ? list : [...list, [value, `SF${value} (not in use now: normal SF)`]];
+  }
+  // Mgmt > Radio: one card per SF. Adding, editing and removing is saved at once, without the button of the page.
+  sfCards() {
+    const std = +this.value("node.sf"), slots = this.sfSlots(), used = slots.filter((x) => x.on), ed = this.sfEdit, off = { disabled: !this.canEdit || !!this.sfBusy, title: this.canEdit ? "" : this.why };
+    const say = (sf, cr) => `short message takes about ${this.airtime(sf, cr).toFixed(1)} s.`, others = (i) => [std, ...used.filter((x) => x.i !== i && !x.state).map((x) => x.sf)];
+    const edit = (to) => { this.sfEdit = to; this.sfDraw(); };
+    const card = (cls, sf, cr, state, text, ...more) => div("sfc " + cls, div("big", "SF" + sf, el("small", { textContent: "CR" + cr })), div("say", el("b", { textContent: state }), text), ...more);
+    const panel = () => {
+      const clash = ed.sf ? this.sfClash(ed.sf, others(ed.i)) : "choose an SF", pick = (k, v, text, no) => el("button", { type: "button", className: ed[k] === v ? "on" : "", ariaPressed: String(ed[k] === v), disabled: off.disabled || !!no, onclick: () => edit({ ...ed, [k]: v }) }, text, no ? el("small", { textContent: no }) : null);
+      return div("sfc edit", el("b", { textContent: ed.on ? "Change SF" : "Add SF" }), div("", "Use the values of the network you want to reach. Frequency and BW are the same for all SFs."),
+        el("b", { textContent: "SF" }), div("sfg", ...[5, 6, 7, 8, 9, 10, 11, 12].map((n) => pick("sf", n, "SF" + n, this.sfClash(n, others(ed.i))))), el("b", { textContent: "CR" }), div("sfg", ...[5, 6, 7, 8].map((n) => pick("cr", n, "CR" + n))),
+        div("", clash ? "SF: " + clash : `On SF${ed.sf} / CR${ed.cr} a ` + say(ed.sf, ed.cr)),
+        div("two", btn(this.sfBusy ? "Saving..." : ed.on ? "Save" : `Add SF${ed.sf} / CR${ed.cr}`, () => this.sfSave(), "p", { ...off, disabled: off.disabled || !!clash }), btn("Cancel", () => edit(null), "", { disabled: !!this.sfBusy })));
+    };
+    const add = () => {
+      const free = slots.find((x) => !x.on), near = [...[1, 2, 3, 4, 5, 6, 7].map((n) => std + n), ...[1, 2, 3, 4, 5, 6, 7].map((n) => std - n)].filter((n) => n > 4 && n < 13);
+      edit({ i: free.i, on: false, sf: near.find((n) => !this.sfClash(n, others(free.i))) || 0, cr: 5 });
+    };
+    this.sfBox = div("sfs", div("", "The radio listens on all of these at the same time and answers each contact on the SF it was heard on."), card("std", std, this.value("node.cr"), "Normal", "Always on, set above. A " + say(std, +this.value("node.cr"))),
+      ...used.map((x) => (ed?.i === x.i ? panel() : card(x.state ? "wait" : "", x.sf, x.cr, x.state ? "Paused" : "Listening", x.state || "A " + say(x.sf, x.cr),
+        div("two", btn("Edit", () => edit({ i: x.i, on: true, sf: x.sf, cr: x.cr }), "", off), btn("Remove", () => this.sfSet([["on" + x.i, 0]], `SF${x.sf} removed`), "r", off))))),
+      ed && !ed.on ? panel() : used.length > 2 ? div("", "4 SFs is the most this radio can receive. Remove one to add another.") : ed ? null : el("button", { type: "button", className: "sfadd", textContent: "+ Add SF", onclick: add, ...off }),
+      used.length ? div("", "Which SF your own adverts use: Mgmt > Advert.") : null);
+    return this.sfBox;
+  }
+  sfDraw() { if (this.sfBox?.isConnected) this.sfBox.replaceWith(this.sfCards()); }
+  sfSave() {
+    const ed = this.sfEdit, was = this.sfSlots()[ed.i - 1], list = [];
+    if (was.sf !== ed.sf) list.push(["sf" + ed.i, ed.sf]);
+    if (+this.value("ui.msf_cr" + ed.i) !== ed.cr) list.push(["cr" + ed.i, ed.cr]);
+    if (!was.on) list.push(["on" + ed.i, 1]);
+    if (list.length) return this.sfSet(list, was.on ? "Saved" : "Now also listening on SF" + ed.sf);
+    this.sfEdit = null; this.sfDraw();
+  }
+  async sfSet(list, done) {
+    this.sfBusy = true; this.sfDraw(); let ok = true;
+    for (const [k, v] of list) if (!(ok = await this.act("set", { path: "ui.msf_" + k, value: String(v) }))) break;
+    this.sfBusy = false; if (ok) { this.sfEdit = null; this.note(done); }
+    this.sfDraw();
   }
   shownValue(r, v) {
     if (v == null) return "";

@@ -373,7 +373,17 @@ class McTermHub:
 
     def view(self, message: dict[str, Any]) -> dict[str, Any]:
         """A message as the page shows it."""
-        return {**message, "color": None if message["out"] else self.colors.get(message["sender"])}
+        color = None if message["out"] else self.colors.get(message["sender"])
+        return {**message, "color": color, "on": message["id"] in self.current}
+
+    @property
+    def sfs(self) -> list[int]:
+        """The LoRa SFs the board listens on, the normal one first; empty with a single one."""
+        node, ui = self.client.node, self.client.ui
+        if not int(ui.get("msf_available") or 0):
+            return []
+        extra = [int(ui.get(f"msf_sf{i}") or 0) for i in (1, 2, 3) if int(ui.get(f"msf_on{i}") or 0) and not ui.get(f"msf_state{i}")]
+        return [int(node.get("sf") or 0), *extra] if extra else []
 
     @callback
     def _trim(self) -> None:
@@ -514,8 +524,11 @@ class McTermHub:
         except McTermError as err:
             raise HomeAssistantError(f"{self.name}: {err}") from err
 
-    async def send(self, kind: str, key: str, text: str) -> None:
-        """Send to a channel (by name) or a contact (by key, key start or name)."""
+    async def send(self, kind: str, key: str, text: str, reply: str = "") -> None:
+        """Send to a channel (by name) or a contact (by key, key start or name).
+
+        reply: the channel message that is answered. The board takes scope and LoRa SF from it, if it still has it.
+        """
         text = text.strip()
         if not text:
             raise ServiceValidationError("The message is empty")
@@ -528,7 +541,9 @@ class McTermHub:
             )
             if channel is None:
                 raise ServiceValidationError(f"{self.name} has no channel {key}")
-            await self._command(ACCESS_CHAT, "message", action="send", kind="channel", channel=channel["idx"], text=text)
+            answered = self.history.get(reply) if reply in self.current else None
+            ring = {"replyRing": answered["ring"]} if answered and answered["key"] == channel["name"] and answered["ring"] is not None else {}
+            await self._command(ACCESS_CHAT, "message", action="send", kind="channel", channel=channel["idx"], text=text, **ring)
             return
         contact = self.client.contacts.get(key)
         if contact is None:
@@ -728,6 +743,15 @@ class McTermHub:
             await self._channel_command("scope_set", idx=self._channel(name)["idx"], scope=scope)
         else:
             await self._channel_command("default_scope_set", scope=scope)
+
+    async def set_channel_sf(self, name: str, sf: int) -> None:
+        """LoRa SF a channel is sent on: 0 = the normal one, 255 = every SF in use."""
+        if sf not in (0, 255, *self.sfs):
+            raise ServiceValidationError(f"{self.name} does not use SF{sf}")
+        channel = self._channel(name)
+        await self._channel_command("sf_set", idx=channel["idx"], sf=sf)
+        channel["sf"] = sf
+        self._changed({"channels"})
 
     async def add_region(self, region: str) -> None:
         """Add a region to the board's list."""

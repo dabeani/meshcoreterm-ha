@@ -145,15 +145,17 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
         "id_bytes": int(client.ui.get("ui_id_bytes") or 0) or int(client.node.get("path_hash_mode") or 0) + 1,
         "online_idx": client.ui.get("rpt_online_idx", 4),
         "clock12": bool(client.ui.get("ui_clock_12h")),
+        "newest_top": bool(client.ui.get("msg_newest_top")),
         "date_order": client.ui.get("ui_date_order", 1),
         "quick": [str(client.node.get(k) or "") for k in ("quick_send_text", "quick_reply1_text", "quick_reply2_text")],
         "channels": [
             {
                 "idx": c["idx"], "name": c["name"], "private": bool(c.get("isPrivate")), "scope": c.get("scope") or "",
-                "active": c.get("effectiveScope") or "", "unscoped": bool(c.get("unscoped")),
+                "active": c.get("effectiveScope") or "", "unscoped": bool(c.get("unscoped")), "sf": int(c.get("sf") or 0),
             }
             for c in client.channels
         ],
+        "sfs": hub.sfs,
         "regions": client.regions,
         "default_scope": client.default_scope,
         "settings": hub.settings_view() if admin else None,
@@ -248,12 +250,13 @@ async def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConn
         vol.Required("kind"): vol.In(("channel", "dm")),
         vol.Required("key"): str,
         vol.Required("text"): str,
+        vol.Optional("reply", default=""): str,
     }
 )
 @websocket_api.async_response
 async def ws_send(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Send a message."""
-    await _hub(hass, connection, msg["entry_id"], write=True).send(msg["kind"], msg["key"], msg["text"])
+    await _hub(hass, connection, msg["entry_id"], write=True).send(msg["kind"], msg["key"], msg["text"], msg["reply"])
     connection.send_result(msg["id"])
 
 
@@ -363,10 +366,11 @@ async def ws_alarm(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     {
         vol.Required("type"): "mcterm/channel",
         vol.Required("entry_id"): str,
-        vol.Required("action"): vol.In(("add", "delete", "scope", "region_add", "region_delete")),
+        vol.Required("action"): vol.In(("add", "delete", "scope", "sf", "region_add", "region_delete")),
         vol.Optional("name", default=""): str,
         vol.Optional("key", default=""): str,
         vol.Optional("scope", default=""): str,
+        vol.Optional("sf", default=0): vol.All(int, vol.Range(min=0, max=255)),
     }
 )
 @websocket_api.async_response
@@ -381,6 +385,8 @@ async def ws_channel(hass: HomeAssistant, connection: websocket_api.ActiveConnec
             await hub.delete_channel(msg["name"])
         case "scope":
             await hub.set_scope(msg["name"], msg["scope"])
+        case "sf":
+            await hub.set_channel_sf(msg["name"], msg["sf"])
         case "region_add":
             await hub.add_region(msg["name"])
         case "region_delete":

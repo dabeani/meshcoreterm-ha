@@ -202,9 +202,10 @@ PAGES: list[dict[str, Any]] = [
         num("node.duty_cycle_pct", "Duty Cycle", 10, 100, 0.1, "%"), num("node.rx_delay_base", "RX Delay", 0, 10, 0.01),
         sw("node.rx_boosted_gain", "RX Boost", "node.rx_boost_available"), sw("node.fem_rxgain", "FEM RX Gain", "node.fem_rxgain_available"),
         head("LoRa SFs in use", "ui.msf_available"),
-        *[row for i in (1, 2, 3) for row in (
+        {"t": "msf", "l": "", "n": "ui.msf_available"},  # one card per SF; the page draws them from the hidden rows below
+        *[{**row, "hide": 1} for i in (1, 2, 3) for row in (
             sw(f"ui.msf_on{i}", f"Extra SF {i}", "ui.msf_available"),
-            num(f"ui.msf_sf{i}", f"SF {i}", 5, 12, needs=f"ui.msf_on{i}"), num(f"ui.msf_cr{i}", f"CR {i}", 5, 8, needs=f"ui.msf_on{i}"))],
+            num(f"ui.msf_sf{i}", f"SF {i}", 5, 12, needs="ui.msf_available"), num(f"ui.msf_cr{i}", f"CR {i}", 5, 8, needs="ui.msf_available"))],
         head("2.4 GHz transfer", "ui.pic_available"),
         num("ui.pic_power", "2.4 GHz power", -17, 12, unit="dBm", needs="ui.pic_available"),
         text("ui.pic_channel", "2.4 GHz channel", 12, "ui.pic_available", place="auto"),
@@ -225,6 +226,7 @@ PAGES: list[dict[str, Any]] = [
         num("node.auto_advert_flood_hours", "Auto Advert Flood", 0, 255, unit="h"),
         sel("node.advert_loc_policy", "Advert Location", LOCATION),
         sel("node.path_hash_mode", "Path Hash Mode", [[0, "1-byte"], [1, "2-byte"], [2, "3-byte"]]),
+        _row("advsf", "ui.msf_advert", "Advert on SF", "ui.msf_available", "", lo=0, hi=12, st=1),
         *_tracking(""),
         act("Send Advert", ["0-Hop", "advert", "zero", "y"], ["Flood", "advert", "flood", "p"]),
     ]},
@@ -237,7 +239,9 @@ PAGES: list[dict[str, Any]] = [
         sel("ui.ch_alert", "Channel Alerts", [[0, "All"], [1, "@Me only"], [2, "Off"]]),
         act("Mark All Read", ["Read", "read_all", "", ""]),
         act("Clear All Msgs", ["Empty", "clear_all", "", "r", "Remove all channel and direct messages from the memory of the device? Home Assistant keeps its own copy."]),
-        head("Display"), sw("node.msg_replace_hashes", "Replace HashCodes"),
+        head("Display"),
+        sel("ui.msg_newest_top", "Newest Messages", [[0, "Bottom"], [1, "Top"]], needs="?ui.msg_newest_top", unit="where the newest message stands in every chat"),
+        sw("node.msg_replace_hashes", "Replace HashCodes"),
     ]},
     {"id": "sensors", "title": "Sensors", "sub": "Live graphs, telemetry", "group": "Radio", "n": "", "rows": [
         head("Telemetry"),
@@ -337,7 +341,7 @@ ROWS = {f"{row['g']}.{row['k']}": row for page in PAGES for row in page["rows"] 
 # (PIN, WiFi, broker logins, keys) is dropped on arrival.
 _EXTRA = {
     "node": {"radio_preset_idx", "tx_power_dbm_max", "buzzer_quiet", "airtime_factor", "gps_chip", "gps_guard_alert"},
-    "ui": {"ha_access", "map_tile_host"},
+    "ui": {"ha_access", "map_tile_host", "msf_state1", "msf_state2", "msf_state3", "msf_advert_ms"},
 }
 _ACCESS = {"ui.ha_access_text"}
 
@@ -347,7 +351,7 @@ def _kept(group: str) -> frozenset[str]:
     for page in PAGES:
         for needs in (page["n"], *(row["n"] for row in page["rows"])):
             for part in needs.split():
-                g, _, key = part.lstrip("!").partition("=")[0].partition(".")
+                g, _, key = part.lstrip("!?").partition("=")[0].partition(".")
                 if g == group:
                     keys.add(key)
     return frozenset(keys)
@@ -367,7 +371,7 @@ def check(path: str, value: str) -> str:
         if value not in {str(option[0]) for option in row["o"]} and path != "ui.screen_timeout_s":
             raise ValueError(f"{row['l']}: not one of the choices")
         return value
-    if kind in ("num", "pct", "bits"):
+    if kind in ("num", "pct", "bits", "advsf"):
         try:
             number = float(value.replace(",", "."))
         except ValueError:
