@@ -82,6 +82,20 @@ asks first and tells you what happens if the list of the device is full.
 person. **RPL** answers somebody, **Scope** sets the region of a channel. Administrators add channels with **+ Add** (open with
 #, or private with a new or a shared key) and delete them again.
 
+**Paths and repeats:** behind the name of a message stands its way in short, for example `[3H 2r]`: over 3 hops, 2 repeats
+heard. The badges and buttons at the right are those of the device: region, route, **Del**, **RPL**, and **Q1**/**Q2** for
+your quick replies. A click on the message opens its details: delivery and route with every repeater of the path, repeats, signal,
+**Show Path On Map**, and the raw data. A contact shows its path and the path its last advert took.
+
+![Details of a message](docs/images/message.png)
+
+Repeaters send only the first 1 to 3 bytes of their key. If several of your contacts fit, a click asks which one you mean; if
+none fits you see the bytes.
+
+![Path of a message on the map](docs/images/path.png)
+
+The light at the top left blinks as on the device: green when it receives, red when it sends.
+
 **Map** with every contact that shares its position. The map pictures come from OpenStreetMap, so your browser needs
 internet access for them.
 
@@ -103,6 +117,8 @@ curves come from what Home Assistant recorded, so they start on the day you add 
 and who may use the page.
 
 ![Settings of Home Assistant](docs/images/homeassistant.png)
+
+**Mgmt > Home Assistant > Alarm** turns a message into an alarm of Home Assistant, see [Alarms](#alarms).
 
 **On the phone** the page adapts to the small screen:
 
@@ -148,6 +164,44 @@ automation:
           channel: "#test"
           message: pong
 ```
+
+### Alarms
+
+An alarm starts something in Home Assistant when a certain message arrives, like a pager. Set it up under **Mgmt > Home
+Assistant > Alarm**. The page has the same triggers as **Mgmt > Alarm** of the device: one for direct messages and one for
+channels, each with phrase, match and senders. It works with every device, also with one that has no speaker, and while the
+device itself stays silent.
+
+![Alarms](docs/images/alarm.png)
+
+While it runs, the entity **Alarm** of the device is on and the page shows a red line with **Stop**. It ends after the **Alarm
+Seconds** (0 = no alarm), with **Stop** or with the button entity **Stop alarm**. Every alarm also fires the event `mcterm_alarm`:
+
+```yaml
+automation:
+  - alias: Pager
+    triggers:
+      - trigger: event
+        event_type: mcterm_alarm
+        event_data:
+          trigger: channel  # or dm
+    actions:
+      - action: light.turn_on
+        target:
+          entity_id: light.hall
+        data:
+          flash: long
+      - action: notify.notify
+        data:
+          message: "{{ trigger.event.data.sender }}: {{ trigger.event.data.text }}"
+```
+
+The event also has `board`, `channel`, `extra` (the text after the phrase with "Starts with", otherwise the whole message)
+and `delay`: messages that arrived while Home Assistant was off are reported when it is back, `delay` says how many
+seconds late.
+
+In a channel everybody can use any name. For something important, like opening a door, use direct messages and tick the allowed
+senders: those are checked by their key. The page **Mgmt > Alarm** is something else, it lets the device itself ring.
 
 Everything you send goes out over the air: keep automations short and rare, the duty cycle of your region applies.
 

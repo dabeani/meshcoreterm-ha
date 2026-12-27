@@ -49,6 +49,15 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "name": "Alarm",
+        "state": {
+          "off": "No alarm",
+          "on": "Alarm"
+        }
+      }
+    },
     "sensor": {
       "battery_voltage": {
         "name": "Battery voltage"
@@ -93,6 +102,9 @@
       },
       "read_all": {
         "name": "Mark all read"
+      },
+      "alarm_stop": {
+        "name": "Stop alarm"
       }
     },
     "device_tracker": {

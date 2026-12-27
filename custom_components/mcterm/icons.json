@@ -1,11 +1,22 @@
 {
   "entity": {
+    "binary_sensor": {
+      "alarm": {
+        "default": "mdi:bell-outline",
+        "state": {
+          "on": "mdi:bell-ring"
+        }
+      }
+    },
     "button": {
       "advert": {
         "default": "mdi:access-point"
       },
       "advert_flood": {
         "default": "mdi:access-point-network"
+      },
+      "alarm_stop": {
+        "default": "mdi:bell-off"
       },
       "read_all": {
         "default": "mdi:email-open-multiple-outline"

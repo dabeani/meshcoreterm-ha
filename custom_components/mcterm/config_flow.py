@@ -177,7 +177,8 @@ class McTermOptionsFlow(OptionsFlowWithReload):
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The one form."""
         if user_input is not None:
-            return self.async_create_entry(data={k: int(v) if k in NUMBERS else v for k, v in user_input.items()})
+            values = {k: int(v) if k in NUMBERS else v for k, v in user_input.items()}
+            return self.async_create_entry(data={**self.config_entry.options, **values})  # the alarms are set on the page
         options = self.config_entry.options
         log = log_options(options)
         return self.async_show_form(

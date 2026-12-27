@@ -14,9 +14,10 @@ button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:2
 .sb .side{flex:1 1 0;display:flex;align-items:center;gap:6px;min-width:0}.sb .side.r{justify-content:flex-end}
 .sb img{width:18px;height:18px;display:block}.sb .tt{font-size:11px;font-weight:700;letter-spacing:.06em;color:#d9e7ff;text-transform:uppercase}
 .sb select{appearance:none;background:none;border:0;padding:0;min-width:0;max-width:100%;color:var(--mu);font-size:11px;text-overflow:ellipsis;cursor:pointer}.sb select:disabled{opacity:1;cursor:default}.sb option{background:var(--pn);color:var(--tx)}
-.led{width:12px;height:12px;border-radius:50%;border:1px solid var(--tx);flex:none;background:var(--rd)}.led.on{background:var(--gn)}
+.led{width:12px;height:12px;border-radius:50%;border:1px solid var(--tx);flex:none;background:#4a5568}.led.on{background:var(--bg)}.led.on.rx{background:#2fbf71}.led.on.tx{background:#e04545}
 .pill{font:700 9px/17px "IBM Plex Sans","Trebuchet MS",sans-serif;letter-spacing:.04em;padding:0 7px;border:1px solid var(--rd);border-radius:99px;background:#142035;color:#ffd0d0;white-space:nowrap}.pill.on{color:#6eff9c;border-color:var(--gn)}
 .bat{display:flex;align-items:center;gap:3px;font-size:10px;font-weight:600;white-space:nowrap}.bat i{width:15px;height:8px;border:1px solid var(--tx);border-radius:2px;padding:1px;display:block}.bat i b{display:block;height:100%;background:#4ade80}
+.alm{flex:none;display:flex;align-items:center;gap:8px;padding:7px 10px;background:#7a1010;border-bottom:1px solid #ff6060;color:#fff;font-size:13px;overflow-wrap:anywhere;animation:alm 1s steps(2,jump-none) infinite alternate}.alm span{flex:1;min-width:0}@keyframes alm{to{background:#c01818}}@media (prefers-reduced-motion:reduce){.alm{animation:none}}
 .off{flex:none;padding:5px 10px;background:#33280a;border-bottom:1px solid var(--ye);color:#ffd060;font-size:12px}
 main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .tb{display:flex;height:50px;flex:none;border-top:1px solid var(--ln)}
@@ -48,10 +49,12 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .emp{padding:28px 12px;text-align:center;color:var(--mu)}
 .mgw{padding:6px}.mgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0 9px}.mgb{background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:11px 4px;text-align:center;cursor:pointer;font-size:12px}.mgb:hover{background:#1a2a40;border-color:#3a5080}.mgb b{display:block}.mgb small{color:var(--mu);font-size:10px;display:block;margin-top:3px}
 .leg{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:none;padding:6px 8px;border-bottom:1px solid var(--ln);background:#0f1726;color:#9ab0cf;font-size:11px}
-.msg{padding:4px 7px;border-left:2px solid var(--ln);border-bottom:1px solid #1a2333;font-size:13px}.msg.un{border-left-color:#f0801a}.msg.me{background:#1c2438}.msg:after{content:"";display:block;clear:both}
+.msg{padding:4px 7px;border-left:2px solid var(--ln);border-bottom:1px solid #1a2333;font-size:13px}.msg{cursor:pointer}.msg:hover{background:#121b28}.msg.un{border-left-color:#f0801a}.msg.me{background:#1c2438}.msg:after{content:"";display:block;clear:both}
 .msg .tm{color:var(--ye);font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}.msg .acts{float:right;display:flex;gap:2px;margin-left:8px}.msg .acts .btn{min-height:22px;padding:0 6px;font-size:11px}.msg .acts .b{line-height:20px;min-width:24px}
 .who{display:inline-block;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin-right:6px;padding:0 9px;border-radius:10px;line-height:19px;font-size:12px;font-weight:600;border:1px solid currentColor;background:#0b1018;cursor:pointer}
-.st{color:var(--mu);font-size:11px;margin-right:6px}.tx{white-space:pre-wrap;overflow-wrap:anywhere}.tx a{color:#8cc8ff}.at{font-weight:700}
+.st{white-space:nowrap;color:var(--mu);font-size:11px;margin-right:6px}.msg .tm{background:none;border:0;padding:0;cursor:pointer}.msg .tm:hover{text-decoration:underline}
+.hop{background:none;border:0;padding:0;font-size:inherit;line-height:inherit;text-align:left;color:inherit}button.hop{cursor:pointer}button.hop:hover{text-decoration:underline}.hop i,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-style:normal;color:var(--mu)}.way{margin-top:4px;font-size:11px;line-height:1.6}.mut{color:var(--mu)}.cdh{padding:2px 0}.cdh .nam{text-decoration:underline;font-weight:600}
+.ab{display:flex;gap:4px;padding:5px 7px;flex-wrap:wrap;border-bottom:1px solid var(--ln)}.kr .kv{flex:1;min-width:0}.bdy{padding:6px 7px;background:var(--pn);border-bottom:1px solid var(--ln);font-size:13px}.mini{height:160px;border-bottom:1px solid var(--ln);background:#0b1018;z-index:0;position:relative}.b.sf{background:#2a1c40;border-color:#7a55c0;color:#cdb0ff}.tx{white-space:pre-wrap;overflow-wrap:anywhere}.tx a{color:#8cc8ff}.at{font-weight:700}
 .sep{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:11px;padding:5px 8px}.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--ln)}.sep.fresh{color:#f0801a}
 .sr{display:flex;gap:5px;align-items:center;flex:none;padding:6px 7px;border-top:1px solid var(--ln);background:#0d1220}.sr input{min-height:30px;font-size:13px}.cnt{color:var(--mu);font-size:11px;font-variant-numeric:tabular-nums}.cnt.over{color:#ff8a8a}
 .down{position:absolute;right:16px;bottom:56px;z-index:3}
@@ -101,7 +104,7 @@ class McTermPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), sel: null, person: null, page: null, view: 0, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true });
+    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), sel: null, person: null, page: null, view: 0, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true, msg: null, trail: [] });
   }
   set hass(h) { const first = !this._hass; this._hass = h; if (first) this.start(); }
   set narrow(v) { this._narrow = v; }
@@ -123,8 +126,8 @@ class McTermPanel extends HTMLElement {
   }
 
   async start() {
-    this.bar = div("sb"); this.off = div("off"); this.main = el("main"); this.foot = div("tb");
-    this.app = div("app", this.bar, this.off, this.main, this.foot);
+    this.bar = div("sb"); this.off = div("off"); this.alm = el("div", { className: "alm", role: "alert", hidden: true }); this.main = el("main"); this.foot = div("tb");
+    this.app = div("app", this.bar, this.off, this.alm, this.main, this.foot);
     this.shadowRoot.append(el("link", { rel: "stylesheet", href: "/mcterm_static/leaflet.css" }), el("style", { textContent: CSS }), this.app);
     // Reading on a wall display is not reading: messages are marked as read only after somebody used the page.
     this.shadowRoot.addEventListener("pointerdown", () => { if (!this.touched) { this.touched = true; this.markRead(); } });
@@ -145,7 +148,7 @@ class McTermPanel extends HTMLElement {
         this.unsub = unsub;
         const [rows, known] = await Promise.all([this.ws("messages", { entry_id: this.entry }), this.ws("known", { entry_id: this.entry })]);
         if (gen !== this.gen) return;
-        this.known = new Map(known.map((c) => [c.pubKey, c]));
+        this.near = null; this.known = new Map(known.map((c) => [c.pubKey, c]));
         this.history = new Map(rows.map((m) => [m.id, m])); this.learn(rows, true);
       }
     } catch (e) { this.note(e, true); }
@@ -170,15 +173,17 @@ class McTermPanel extends HTMLElement {
   event(e) {
     const b = this.board;
     if (!b) return;
+    if (e.type === "radio") return this.blink(e.sending);
     if (e.type === "messages") {
       for (const m of e.messages) this.history.set(m.id, m);
       this.learn(e.messages); this.renderFoot();
-      if (this.tab === "msgs") this.sel ? e.messages.some((m) => this.of(m)) && this.renderMsgs() : this.renderMain();
+      if (this.tab === "msgs") this.msg ? e.messages.some((m) => m.id === this.msg) && this.renderMain() : this.sel ? e.messages.some((m) => this.of(m)) && this.renderMsgs() : this.renderMain();
     } else if (e.type === "deleted") {
       for (const id of e.ids) this.history.delete(id);
       this.learn(this.history.values(), true); this.renderFoot();
-      if (this.tab === "msgs") this.sel ? this.renderMsgs() : this.renderMain();
+      if (this.tab === "msgs") this.sel && !this.msg ? this.renderMsgs() : this.renderMain();
     } else if (e.type === "known" || e.type === "forgotten") {
+      this.near = null;
       for (const c of e.rows || []) this.known.set(c.pubKey, c);
       for (const k of e.keys || []) this.known.delete(k);
       this.soon();
@@ -187,11 +192,17 @@ class McTermPanel extends HTMLElement {
       const what = new Set(e.what), big = ["connected", "access", "write", "admin"].some((k) => old[k] !== b[k]);
       this.renderBar();
       if (big) return this.render();
-      if (what.has("contacts")) this.soon();
+      if (what.has("contacts")) { this.near = null; this.soon(); }
       if (this.tab === "msgs" && what.has("channels") && !this.sel) this.renderMain();
-      if (this.tab === "msgs" && what.has("channels") && this.sel) this.renderTop();
+      if (this.tab === "msgs" && what.has("channels") && this.sel && !this.msg) this.renderTop();
       if (this.tab === "mgmt" && this.page) this.refreshPage(what);
     }
+  }
+  // Green: a packet came in, red: the device sends. The same light as on the device.
+  blink(sending) {
+    if (!this.led || (!sending && this.led.classList.contains("tx"))) return;
+    this.led.classList.remove("rx", "tx"); this.led.classList.add(sending ? "tx" : "rx");
+    clearTimeout(this.ledT); this.ledT = setTimeout(() => this.led.classList.remove("rx", "tx"), 250);
   }
   soon() {  // a busy mesh: draw at most once a second
     this.later ??= setTimeout(() => { this.later = null; if (this.tab === "contacts" && !this.person) this.fill?.(); else if (this.tab === "map") this.markers(); }, 1000);
@@ -205,29 +216,36 @@ class McTermPanel extends HTMLElement {
   }
 
   render() { this.setAttribute("tab", this.tab); this.renderBar(); this.renderFoot(); this.renderMain(); }
-  go(tab) { this.leave(() => { if (tab === this.tab) { this.sel = this.person = this.page = null; } this.tab = tab; this.render(); }); }
+  go(tab) { this.leave(() => { if (tab === this.tab) { this.sel = this.person = this.page = null; } this.msg = null; this.trail = []; this.tab = tab; this.render(); }); }
   leave(run) { this.dirty.size ? this.confirm("Unsaved changes", "Leave this page without saving?", "Leave", () => { this.dirty.clear(); run(); }) : run(); }
   stamp(sec, full) {
     const b = this.board, d = new Date(sec * 1000), [y, m, t] = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())], h = d.getHours();
-    const clock = (b.clock12 ? h % 12 || 12 : two(h)) + ":" + two(d.getMinutes()) + (b.clock12 ? (h < 12 ? " AM" : " PM") : "");
+    const clock = (b.clock12 ? h % 12 || 12 : two(h)) + ":" + two(d.getMinutes()) + (full === "sec" ? ":" + two(d.getSeconds()) : "") + (b.clock12 ? (h < 12 ? " AM" : " PM") : "");
     if (full === "clock") return clock;
     return (b.date_order == 2 ? `${t}.${m}.${y}` : b.date_order == 3 ? `${m}/${t}/${y}` : `${y}-${m}-${t}`) + " " + clock;
   }
   renderBar() {
     const b = this.board;
     const logo = el("img", { src: "/mcterm_static_icon.png", alt: "Menu", title: "Home Assistant menu", style: "cursor:pointer", onclick: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })) });
-    if (!b) { this.off.hidden = true; return this.bar.replaceChildren(div("side", logo), el("span", { className: "tt", textContent: "MC-Term" }), div("side")); }
+    if (!b) { this.off.hidden = this.alm.hidden = true; return this.bar.replaceChildren(div("side", logo), el("span", { className: "tt", textContent: "MC-Term" }), div("side")); }
     const fixed = !!this.config?.device || this.boards.length < 2, sig = this.boards.map((x) => x.entry_id + x.name).join() + this.entry + fixed;
     if (this.pickSig !== sig) {
       this.pickSig = sig;
-      this.pick = el("select", { disabled: fixed, ariaLabel: "Device", onchange: (e) => { const to = e.target.value; this.leave(() => { localStorage.mctermBoard = this.entry = to; this.sel = this.person = null; this.load(); }); } },
+      this.pick = el("select", { disabled: fixed, ariaLabel: "Device", onchange: (e) => { const to = e.target.value; this.leave(() => { localStorage.mctermBoard = this.entry = to; this.sel = this.person = this.msg = null; this.trail = []; this.load(); }); } },
         ...this.boards.map((x) => el("option", { value: x.entry_id, textContent: x.name, selected: x.entry_id === this.entry })));
     }
     const bat = b.connected && b.battery != null ? div("bat", el("i", {}, el("b", { style: `width:${b.battery}%;background:${b.battery < 20 ? "#ff6060" : "#4ade80"}` })), b.battery + "%", el("span", { className: "vlt", textContent: b.volts ? (b.volts / 1000).toFixed(1) + "V" : "" })) : null;
-    const left = div("side", logo, el("span", { className: "led" + (b.connected ? " on" : "") }), this.pick), mid = el("span", { className: "tt", textContent: TABS[this.tab][1] });
+    const left = div("side", logo, this.light(b), this.pick), mid = el("span", { className: "tt", textContent: TABS[this.tab][1] });
     if (this.shadowRoot.activeElement !== this.pick) this.bar.replaceChildren(left, mid, div("side r", el("span", { textContent: this.stamp(now(), "clock") }), el("span", { className: "pill" + (b.connected ? " on" : ""), textContent: b.connected ? "OK" : "OFFLINE" }), bat));
     this.off.hidden = b.connected;
+    const a = b.alarm; this.alm.hidden = !a;
+    if (a) this.alm.replaceChildren(el("span", {}, el("b", { textContent: "🔔 Alarm: " }), a.sender + (a.channel ? " in " + a.channel : "") + (a.extra ? ": " + a.extra : "")), ...(b.write ? [btn("Stop", () => this.act("alarm", {}, "Alarm stopped"), "r")] : []));
     this.off.textContent = "Device offline" + (b.seen_at ? " since " + this.stamp(b.seen_at) : "") + ". Everything stored in Home Assistant stays readable; sending and changing work again once it is back." + (b.admin && b.error ? " (" + b.error + ")" : "");
+  }
+  light(b) {
+    this.led ??= el("span");
+    this.led.className = "led" + (b.connected ? " on" : "") + (this.led.classList.contains("rx") ? " rx" : this.led.classList.contains("tx") ? " tx" : "");
+    this.led.title = b.connected ? "Radio: green = receiving, red = sending" : "Not connected"; return this.led;
   }
   renderFoot() {
     const unread = this.board ? [...this.history.values()].filter((m) => m.unread).length : 0;
@@ -235,10 +253,10 @@ class McTermPanel extends HTMLElement {
     this.foot.replaceChildren(...Object.entries(TABS).map(([k, t]) => el("button", { type: "button", className: this.tab === k ? "on" : "", onclick: () => this.go(k) }, icon(t[2]), el("span", {}, t[0], k === "msgs" && unread ? el("em", { textContent: unread > 99 ? "99+" : unread }) : null))));
   }
   renderMain() {
-    this.lmap?.remove(); this.lmap = null; this.fill = null; this.sens = null;
+    this.lmap?.remove(); this.mini?.remove(); this.lmap = this.mini = null; this.fill = null; this.sens = null;
     if (!this.board) return this.main.replaceChildren(div("emp", this._hass.user?.is_admin ? "No MC-Term device yet. Add it under Settings > Devices & services." : "No MC-Term device is shared with you. An administrator can change that: Mgmt > Home Assistant."));
     if (this.tab === "contacts") this.person ? this.renderPerson() : this.renderContacts();
-    else if (this.tab === "msgs") this.sel ? this.renderChat() : this.renderList();
+    else if (this.tab === "msgs") this.sel ? (this.history.has(this.msg) ? this.renderDetail(this.history.get(this.msg)) : this.renderChat()) : this.renderList();
     else if (this.tab === "map") this.renderMap();
     else this.page ? this.renderPage() : this.renderMgmt();
   }
@@ -255,6 +273,55 @@ class McTermPanel extends HTMLElement {
     const n = c.hops == null ? -1 : +c.hops;
     if (n >= 0 && n < 255) return n & 63 ? badge("H", (n & 63) + "H", "Known path with " + (n & 63) + " hops") : badge("D", "D", "Direct");
     return c.heardHops === 0 || (+c.advHops & 63) === 0 && c.advHops != null && +c.advHops >= 0 ? badge("D", "D", "Heard directly") : badge("F", "F", c.heardHops ? "Flood, last heard over " + c.heardHops + " hops" : "Flood");
+  }
+  // --- paths: a repeater is named by the first 1 to 3 bytes of its key only, so several nodes can fit ---
+  fitting(id) {
+    if (!this.near) {
+      this.near = new Map();
+      for (const c of this.contacts()) if (c.name) for (const n of [2, 4, 6]) { const k = c.pubKey.slice(0, n).toUpperCase(); this.near.has(k) ? this.near.get(k).push(c) : this.near.set(k, [c]); }
+    }
+    const all = this.near.get(id.toUpperCase()) || [];
+    return [...all.filter((c) => c.type === 2), ...all.filter((c) => c.type !== 2)];
+  }
+  // The only node that fits, or the only repeater among several.
+  sure(id) { const all = this.fitting(id), rep = all.filter((c) => c.type === 2); return all.length === 1 ? all[0] : rep.length === 1 ? rep[0] : null; }
+  visit(key) { this.trail.push({ tab: this.tab, person: this.person, msg: this.msg }); this.tab = "contacts"; this.person = key; this.render(); }
+  back() { const to = this.trail.pop(); this.person = null; if (to) Object.assign(this, to); this.render(); }
+  // A press on a hop opens its contact; with several that fit it asks which one.
+  hopLink(id, ...kids) {
+    const c = this.sure(id), all = this.fitting(id);
+    if (!all.length) return el("span", { className: "hop" }, ...kids);
+    return el("button", { type: "button", className: "hop", title: c ? "Open contact" : "Several contacts share this ID - click to choose", onclick: (e) => { e.stopPropagation(); c ? this.visit(c.pubKey) : this.which(id, all); } }, ...kids);
+  }
+  which(id, all) {
+    const box = this.dialog("", ...all.slice(0, 12).map((c) => el("button", { type: "button", className: "btn", style: "display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px", onclick: () => { box.remove(); this.visit(c.pubKey); } }, el("span", { className: "nm", style: "color:" + this.tint(c.name), textContent: c.name }), badge("t" + c.type, TYPE[c.type] || "?"))), div("row", btn("Cancel", () => box.remove())));
+    box.querySelector("h2").append("Which contact? ", el("span", { className: "mono", textContent: "[" + id + "]" }), ` (${all.length})`);
+  }
+  hop(id) { const c = this.sure(id) || this.fitting(id)[0]; return this.hopLink(id, el("i", { textContent: "[" + id + "]" }), c ? el("span", { style: "color:" + this.tint(c.name), textContent: " " + c.name }) : ""); }
+  // A repeat heard: the other nodes that fit are listed too.
+  heard(id) {
+    const all = this.fitting(id);
+    if (all.length < 2) return this.hop(id);
+    const lead = all.filter((c) => c.type === 2).length === 1 ? 1 : 0, show = all.slice(0, 3 + lead), ink = { 2: "#ffa500", 3: "#80b0ff", 4: "#00ff00" };
+    return this.hopLink(id, el("i", { textContent: "[" + id + "] " }), ...show.flatMap((c, i) => [i ? el("span", { className: "mut", textContent: "/" }) : "", el("span", { style: "color:" + (ink[c.type] || "var(--tx)"), textContent: c.name })]), el("span", { className: "mut", textContent: (all.length > show.length ? "/…" : "") + ` (${all.length})` }));
+  }
+  dots(items) { return items.flatMap((x, i) => (i ? [el("span", { className: "mut", textContent: " · " }), x] : [x])); }
+  numbered(title, ids) {
+    return el("div", { className: "kv" }, el("div", { className: "mut", textContent: title }), ...ids.map((id, i) => {
+      const c = this.sure(id), n = this.fitting(id).length, sum = n > 1 ? ` (${n})` : "", code = el("i", { textContent: `${c ? sum : ""} [${id}]` });
+      return div("cdh", `${i + 1}) `, this.hopLink(id, el("span", { className: n ? "nam" : "mut", style: c ? "color:" + this.tint(c.name) : "", textContent: c ? c.name : "--" + sum }), code));
+    }));
+  }
+  split(path, len) { const n = len & 63, size = 2 * ((len >> 6) + 1); return len > 0 && len < 255 && path ? (path.toUpperCase().match(new RegExp(`.{${size}}`, "g")) || []).slice(0, n) : []; }
+  // Points of a way for the map. Unknown or ambiguous repeaters leave a gap, which is drawn dashed.
+  way(from, ids, to) {
+    const mid = ids.map((id) => { const c = this.sure(id); return c ? point(c.gps) : null; }), out = []; let gap = false;
+    for (const p of [from, ...mid, to]) { if (!p) { gap = true; continue; } out.push({ p, gap }); gap = false; }
+    return out;
+  }
+  wayButton(text, from, ids, to, cls = "") {
+    const way = this.way(from, ids, to), few = way.length < 2;
+    return btn(text, () => { this.line1 = way; this.tab = "map"; this.render(); }, cls, { disabled: few, title: few ? "Too few positions are known" : "Dashed: a repeater in between is unknown or has no position" });
   }
   badges(c) {
     const age = c.seen > 1577836800 ? Math.max(0, now() - c.seen) : null, fixed = c.type === 2 || c.type === 3, on = age != null && age <= ONLINE[this.board.online_idx] * 3600;
@@ -281,7 +348,7 @@ class McTermPanel extends HTMLElement {
       const top = box.scrollTop;
       box.replaceChildren(...rows.slice(0, this.limit).map((c) => {
         const d = this.sort === 3 && here && point(c.gps) ? badge("gp", far(here, point(c.gps)).toFixed(1) + " km") : null;
-        return el("button", { type: "button", className: "lr", onclick: () => { this.person = c.pubKey; this.renderMain(); } }, el("span", { className: "nm", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", { className: "id", textContent: this.short(c) }), el("span", { className: "bgs" }, d, ...this.badges(c)));
+        return el("button", { type: "button", className: "lr", onclick: () => { this.trail = []; this.person = c.pubKey; this.renderMain(); } }, el("span", { className: "nm", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", { className: "id", textContent: this.short(c) }), el("span", { className: "bgs" }, d, ...this.badges(c)));
       }), rows.length > this.limit ? div("emp", btn(`Show more (${rows.length - this.limit})`, () => { this.limit += FIRST; this.fill(); })) : rows.length ? "" : div("emp", "No contacts"));
       box.scrollTop = top;
     };
@@ -301,20 +368,38 @@ class McTermPanel extends HTMLElement {
   toDevice(c, then) {
     this.confirm("Add to the device", `${this.nameOf(c)} is only in Home Assistant. To exchange messages the device needs it in its own list. ${+this.value("node.autoadd_config") & 1 ? '"Overwrite oldest" is on (Mgmt > Contacts): if that list is full, its oldest contact that is not a favourite is replaced.' : "If that list is full, nothing is replaced and you get a message."}`, "Add", async () => { if (await this.act("contact", { action: "add", key: c.pubKey }, "Added to the device")) then?.(); });
   }
-  write(c) { const open = () => { this.tab = "msgs"; this.touched = true; this.choose({ kind: "dm", key: c.pubKey.slice(0, 16).toLowerCase(), title: this.nameOf(c) }); this.render(); }; c.on ? open() : this.toDevice(c, open); }
+  write(c) { const open = () => { this.tab = "msgs"; this.msg = null; this.trail = []; this.touched = true; this.choose({ kind: "dm", key: c.pubKey.slice(0, 16).toLowerCase(), title: this.nameOf(c) }); this.render(); }; c.on ? open() : this.toDevice(c, open); }
   renderPerson() {
     const c = this.contacts().find((x) => x.pubKey === this.person);
-    if (!c) { this.person = null; return this.renderContacts(); }
-    const kv = (k, v) => v ? div("kr", el("div", { className: "kk", textContent: k }), div("kc", el("span", { className: "kv", textContent: v }))) : null;
-    const edit = (t, run, cls) => btn(t, run, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }), p = point(c.gps), here = this.board.position, size = c.hops > 0 ? (c.hops >> 6) + 1 : 1;
-    const hops = c.path && c.hops > 0 && c.hops < 255 ? c.path.match(new RegExp(`.{${size * 2}}`, "g"))?.slice(0, c.hops & 63).map((h) => { const hit = this.contacts().filter((x) => x.type === 2 && x.pubKey.toLowerCase().startsWith(h.toLowerCase())); return (hit.length === 1 ? this.nameOf(hit[0]) : "--") + " [" + h.toUpperCase() + "]"; }).join("  >  ") : "";
+    if (!c) return this.back();
+    const kv = (k, v) => this.line(k, v instanceof Node ? v : el("span", { className: "kv", textContent: v })), sh = (x) => div("sh", x), ab = (...x) => div("ab", ...x);
+    const edit = (t, run, cls) => btn(t, run, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }), p = point(c.gps), here = this.board.position, dist = p && here ? far(here, p).toFixed(1) + " km" : "";
     const done = (name, text) => this.act("action", { name, value: c.pubKey }, text).then((ok) => ok && setTimeout(() => this.person === c.pubKey && this.renderMain(), 900));
-    this.main.replaceChildren(div("hdr", btn("← Back", () => { this.person = null; this.renderMain(); }), el("span", { className: "htl", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", { className: "bgs" }, ...this.badges(c))),
-      div("mc", el("div", { className: "leg" }, c.type === 1 || c.type === 3 ? btn("Message", () => this.write(c), "p", { disabled: !c.on && !this.canEdit, title: !c.on && !this.canEdit ? this.why : "" }) : null, p ? btn("Map", () => { this.tab = "map"; this.focusOn = c.pubKey; this.render(); }) : null,
-        ...(c.on ? [edit(+c.favorite ? "Unfav" : "Fav", () => done("favorite", "Saved")), edit("Block", () => this.confirm("Block contact", `Block ${this.nameOf(c)}? The device drops its messages and removes the contact.`, "Block", () => done("block", "Blocked")), "r"), edit("Delete", () => this.confirm("Delete contact", `Delete ${this.nameOf(c)} on the device? Home Assistant keeps it in its own list.`, "Delete", () => done("contact_delete", "Deleted")), "r")]
-          : [edit("Add to device", () => this.toDevice(c), "p"), this.board.admin ? btn("Remove from Home Assistant", () => this.act("contact", { action: "forget", key: c.pubKey }, "Removed").then(() => { this.person = null; this.renderMain(); }), "r") : null])),
-      kv("Public Key", c.pubKey), kv("Last heard", c.seen > 1577836800 ? this.stamp(c.seen) : "--"), kv("First heard", c.first ? this.stamp(c.first) : ""), kv("Heard over", c.heardHops == null ? "" : c.heardHops ? c.heardHops + " hops" : "direct"),
-      kv("Path", hops || (c.on ? (c.hops === 0 ? "(direct)" : "(unknown, flood)") : "")), kv("Position", p ? p.join(", ") : ""), kv("Distance", p && here ? far(here, p).toFixed(1) + " km" : ""), kv("Stored", c.on ? "Device and Home Assistant" : "Home Assistant only")));
+    const known = c.hops != null && +c.hops >= 0 && +c.hops < 255, hops = known ? c.hops & 63 : null, seen = c.heardHops ?? (c.advHops != null && +c.advHops >= 0 ? c.advHops & 63 : null), near = !known && seen === 0;
+    const out = this.split(c.path, c.hops), adv = this.split(c.advPath, c.advEnc), fav = !!+c.favorite, size = ((known && c.path ? c.hops >> 6 : +c.advEnc > 0 ? c.advEnc >> 6 : this.board.id_bytes - 1) & 3) + 1, hash = `[${c.pubKey.slice(0, 2 * size).toUpperCase()}]`, on = now() - c.seen <= ONLINE[this.board.online_idx] * 3600, hours = ONLINE[this.board.online_idx], span2 = hours < 48 ? hours + " h" : hours / 24 + " d";
+    const tele = (k) => { const v = new RegExp(k + ":(\\S+)").exec(c.telemetry || "")?.[1]; return el("span", { style: "color:" + (v && v !== "-" ? "#6eff9c" : "#667"), textContent: v && v !== "-" ? "✓" + v : "–" }); };
+    const mini = p ? div("mini") : null;
+    this.main.replaceChildren(div("hdr", btn("← Back", () => this.back()), el("span", { className: "htl", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) })),
+      div("mc", div("leg", badge("t" + c.type, TYPE[c.type] || "?"), hops ? this.via(c) : known || near ? badge("D", "Direct") : badge("F", "Flood"), badge("mono", hash), badge("tl", size + "B"), c.seen > 1577836800 ? badge("ag" + (c.type === 2 || c.type === 3 ? (on ? " on" : " no2") : ""), span(Math.max(0, now() - c.seen))) : null, dist ? badge("gp", "⇔ " + dist) : null, fav ? badge("fv", "FAV") : (c.telemetry || "").includes("Y") ? badge("tl", "TEL") : null, p && !dist ? badge("gp", "GPS") : null, c.on ? null : badge("ha", "HA", "Only in Home Assistant, not in the list of the device")),
+        sh("Identity"), kv("PubKey", c.pubKey), kv("Type", TYPE[c.type] || "?"), kv("Favorite", fav ? "Yes" : "No"),
+        sh("Route"), kv("Route", hops ? hops + " hop" + (hops === 1 ? "" : "s") : (known || near ? "Direct" : "Flood") + (seen == null ? " (--)" : ` (seen ${seen}H)`)), kv("Hash", `${hash} (${size}B)`), kv("Hops", known ? String(hops) : near ? "0" : "Unknown"),
+        kv("Path", out.length ? this.numbered("Path from here:", out) : !known ? "(unknown — flood)" : hops ? "(empty)" : "(direct)"),
+        adv.length ? kv("Advert Path", this.numbered("Advert path to here:", adv)) : seen === 0 ? kv("Advert Path", "direct") : null,
+        sh("Path tools"), ab(out.length || !adv.length ? this.wayButton("Show Path on Map", here, out, p) : this.wayButton("Show Path on Map", p, adv, here)),
+        sh("Timing"), kv("Last Seen", c.seen > 1577836800 ? span(Math.max(0, now() - c.seen)).replace("now", "0m") + " ago" : "--"), c.type === 2 || c.type === 3 ? kv("Status", on ? `Online (heard within ${span2})` : `Offline (not heard for ${span2})`) : null,
+        ...(p ? [sh("Location"), kv("Coordinates", p.map((x) => x.toFixed(5)).join(", ")), dist ? kv("Distance from me", dist) : null, div("ab", el("a", { href: `https://www.openstreetmap.org/?mlat=${p[0]}&mlon=${p[1]}#map=14/${p[0]}/${p[1]}`, target: "_blank", rel: "noreferrer", style: "font-size:11px;color:#4fc3f7", textContent: "Open in OpenStreetMap ↗" })), mini] : []),
+        ...(c.telemetry ? [sh("Telemetry"), kv("Battery", tele("B")), kv("Location", tele("L")), kv("Environment", tele("E"))] : []),
+        ...(c.type === 1 && c.on ? [sh("Remote CLI"), kv("Run commands here", +c.rcli ? "allowed" : "off")] : []),
+        ...(this.board.log.log_contacts || !c.on ? [sh("Home Assistant"), kv("Stored", c.on ? "Device and Home Assistant" : "Home Assistant only"), c.first ? kv("First heard", this.stamp(c.first)) : null] : []),
+        sh("Actions"), ab(c.on ? edit(fav ? "Unfavorite" : "Favorite", () => done("favorite", "Saved"), "y") : edit("Add to device", () => this.toDevice(c), "p"),
+          c.type === 1 || c.type === 3 ? btn("Send DM", () => this.write(c), "p", { disabled: !c.on && !this.canEdit, title: !c.on && !this.canEdit ? this.why : "" }) : null, p ? btn("On Map", () => { this.tab = "map"; this.focusOn = c.pubKey; this.render(); }) : null,
+          ...(c.on ? [edit("Delete", () => this.confirm("Delete contact", `Delete ${this.nameOf(c)} on the device? Home Assistant keeps it in its own list.`, "Delete", () => done("contact_delete", "Deleted")), "r"), edit("Block", () => this.confirm("Block contact", `Block ${this.nameOf(c)}? The device drops its messages and removes the contact.`, "Block", () => done("block", "Blocked")), "r")]
+            : [this.board.admin ? btn("Remove from Home Assistant", () => this.act("contact", { action: "forget", key: c.pubKey }, "Removed").then(() => this.back()), "r") : null]))));
+    if (mini) this.leaflet().then(() => {
+      if (!window.L || !mini.isConnected) return;
+      this.mini = L.map(mini, { attributionControl: true, zoomControl: true }).setView(p, 13); this.tiles0(this.mini);
+      L.circleMarker(p, { radius: 7, color: "#000", weight: 2, fillColor: DOT[c.type] || "#777", fillOpacity: 0.95 }).addTo(this.mini);
+    });
   }
 
   // --- messages ---
@@ -325,7 +410,7 @@ class McTermPanel extends HTMLElement {
     return by;
   }
   isRoom(key) { return this.board.contacts.some((c) => c.type === 3 && c.pubKey.toLowerCase().startsWith(key)); }
-  choose(c) { this.sel = { kind: c.kind, key: c.key, title: c.title }; this.shown = PAGE; this.mark = [...this.history.values()].filter((m) => this.of(m) && m.unread).sort((a, b) => a.when - b.when)[0]?.id; }
+  choose(c) { this.msg = null; this.sel = { kind: c.kind, key: c.key, title: c.title }; this.shown = PAGE; this.mark = [...this.history.values()].filter((m) => this.of(m) && m.unread).sort((a, b) => a.when - b.when)[0]?.id; }
   scopeBadge(c) { return c.unscoped ? badge("sc", "*", "No region: every repeater passes it on") : c.scope ? badge("sc", c.scope, "Region") : c.active ? badge("sc", c.active.replace(/^Def:/, ""), "Default region") : badge("tl", "--", "No region"); }
   renderList() {
     const turn = (n) => { this.list = (this.list + n + 3) % 3; this.renderMain(); }, name = ["Msgs", "DMs", "Rooms"][this.list], box = div("mc");
@@ -364,6 +449,13 @@ class McTermPanel extends HTMLElement {
   }
   atEnd(slack) { const x = this.msgs; return x.scrollHeight - x.scrollTop - x.clientHeight < slack; }
   mention(name) { if (this.input.disabled) return; this.input.value = `@[${name}] ` + this.input.value.replace(/^@\[[^\]]*\] ?/, ""); this.input.oninput(); this.input.focus(); }
+  quick(m, n) {
+    const text = this.board.quick[n];
+    if (!text) return this.note(`QuickR${n} not set`);
+    // (HC) hop count, (HP) path, (SNR), (RSSI): the values of the message that is answered
+    const fill = { HC: m.hops == null || m.hops < 0 ? "--" : `${m.hops & 63} Hop${(m.hops & 63) === 1 ? "" : "s"}`, HP: (m.path || []).map((x) => `[${x}]`).join() || "--", SNR: "SNR:" + (m.snr == null ? "--" : (+m.snr).toFixed(1) + "dB"), RSSI: "RSSI:" + (m.rssi ? m.rssi + "dBm" : "--") };
+    if (!this.input.disabled) { this.input.value = (m.out ? "" : `@[${m.sender}] `) + text.replace(/[([](HC|HP|SNR|RSSI)[)\]]/g, (_, k) => fill[k]); this.input.oninput(); this.input.focus(); }
+  }
   body(text) {
     const out = el("span", { className: "tx" }); let at = 0;
     for (const hit of text.matchAll(/@\[([^\]]+)\]|https?:\/\/[^\s<>"]+/g)) {
@@ -371,6 +463,38 @@ class McTermPanel extends HTMLElement {
       out.append(hit[1] ? el("span", { className: "at", style: "color:" + this.tint(hit[1]), textContent: "@" + hit[1] }) : el("a", { href: hit[0], target: "_blank", rel: "noopener noreferrer", textContent: hit[0] }));
     }
     out.append(text.slice(at)); return out;
+  }
+  // --- one message: body, delivery and route, metadata, raw ---
+  ways(m) {
+    const n = m.path?.length || (m.hops == null || m.hops < 0 ? null : m.hops & 63), s = n === 1 ? "" : "s";
+    return n ? (m.out && m.flood ? `Flood → Routed (${n} hop${s})` : `${n} hop${s}${m.flood ? " (flood)" : ""}`) : m.flood ? "Flood" : n === 0 ? "Direct" : "--";
+  }
+  copy(text) {
+    const old = () => { const x = el("textarea", { value: text }); this.app.append(x); x.select(); const ok = document.execCommand("copy"); x.remove(); return ok ? Promise.resolve() : Promise.reject(new Error("Copying is not possible here")); };
+    (navigator.clipboard?.writeText(text).catch(old) || old()).then(() => this.note("Message copied"), (e) => this.note(e, true));
+  }
+  remove(m) { this.confirm("Delete message", "Delete this message, on the device and in Home Assistant?", "Delete", () => this.act("delete", { message: m.id })); }
+  renderDetail(m) {
+    const dm = m.kind === "dm", full = (m.sender ? m.sender + ": " : "") + m.text, path = m.path || [], reps = m.repeats || [], here = this.board.position, raw = m.route || "", num = (k) => +(new RegExp(k + ":(\\d+)").exec(raw)?.[1] ?? NaN);
+    const kv = (k, v) => this.line(k, v instanceof Node ? v : el("span", { className: "kv", textContent: v })), sh = (x) => div("sh", x), who = dm ? this.contacts().find((c) => c.pubKey.toLowerCase().startsWith(m.key)) : m.out ? null : this.find(m.sender), other = point(who?.gps);
+    const back = () => { this.msg = null; this.renderMain(); if (this.at != null) this.msgs.scrollTop = this.at; this.at = null; }, trip = num("trip"), wait = num("wait"), read = num("read");
+    this.main.replaceChildren(div("hdr", btn("← Back", back), el("span", { className: "htl", textContent: m.title }), this.canEdit ? btn("Del", () => this.remove(m), "r") : null, btn("Copy", () => this.copy(m.text)),
+        m.out && this.canWrite ? btn("Resend", () => this.act("send", { kind: m.kind, key: m.key, text: m.text }, "Sent")) : null, !m.out && m.sender && this.canWrite ? btn("Reply", () => { back(); this.mention(m.sender); }, "p") : null),
+      div("mc", sh("Message Body"), div("bdy", this.body(full)),
+        sh("Delivery / Route"), dm && m.delivery ? kv("Delivery", m.delivery + (m.delivery === "Delivered" && trip >= 0 ? ` (${trip} ms)` : "")) : null, m.rssi ? kv("RSSI", m.rssi + "dBm") : null, m.snr != null ? kv("SNR", (+m.snr).toFixed(2) + "dB") : null,
+        m.sf ? kv("LoRa SF", (m.out ? "sent on " : "received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null,
+        kv("Route", el("div", { className: "kv" }, this.ways(m), path.length ? div("way", ...this.dots((m.out ? path : [...path].reverse()).map((id) => this.hop(id)))) : null)),
+        path.length || !m.out ? div("ab", m.out ? this.wayButton("Show Path On Map", here, path, other, "p") : this.wayButton("Show Path On Map", other, path, here, "p")) : null,
+        kv("Flood", m.flood ? "Yes" : "No"), reps.length ? kv("Repeats", el("div", { className: "kv" }, ...this.dots(reps.map((id) => this.heard(id))))) : null, m.out ? kv("Repeat count", String(reps.length)) : null,
+        ...(dm ? [num("ACK") >= 0 ? kv("Expected ACK", String(num("ACK"))) : null, wait > 0 ? kv("Wait", wait + " ms") : null, trip > 0 ? kv("Trip", trip + " ms") : null, read >= 0 ? kv("Read?", read ? "Yes" : "No") : null] : []),
+        sh("Metadata"), kv("Kind", dm ? "Direct Message" : "Channel Message"), m.scope ? kv("Scope", m.scope.replace(/^#/, "")) : null, m.sent ? kv("Sent", this.stamp(m.sent, "sec")) : null, kv("Received", this.stamp(m.when, "sec")),
+        m.sender ? kv("Sender", m.out ? m.sender : this.name(m)) : null, kv("Chars", String(full.length)),
+        sh("Raw"), kv("Route Raw", raw || "--"), kv("Text Raw", full)));
+  }
+  // Name of the writer; a press opens the contact.
+  name(m) {
+    const c = m.out ? null : m.kind === "dm" ? this.contacts().find((x) => x.pubKey.toLowerCase().startsWith(m.key)) : this.find(m.sender);
+    return el("span", { className: "who", title: c ? "Open contact" : "", style: "color:" + (m.out ? "#8cc8ff" : this.tint(m.sender)), textContent: m.sender, onclick: (e) => { e.stopPropagation(); if (m.out) return; c ? this.visit(c.pubKey) : this.note("Not in contacts", true); } });
   }
   find(name) { const hit = this.contacts().filter((c) => c.name === name); return hit.length === 1 ? hit[0] : null; }
   renderMsgs(jump) {
@@ -383,12 +507,12 @@ class McTermPanel extends HTMLElement {
       const d = new Date(m.when * 1000).toDateString(), hops = m.hops == null || m.hops < 0 ? null : m.hops & 63;
       if (d !== day) { out.push(div("sep", this.stamp(m.when).split(" ")[0])); day = d; }
       if (m.id === this.mark) out.push(div("sep fresh", "New messages"));
-      const mine = m.out, way = mine || hops == null ? null : hops ? badge("H", hops + "H", hops + " hops") : m.flood ? badge("F", "F", "Flood, heard directly") : badge("D", "D", "Direct");
-      out.push(el("div", { className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : "") },
-        el("span", { className: "acts" }, m.scope && !dm ? badge("sc", m.scope, "Region") : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender), "p", { title: "Reply to sender" }) : null, this.canEdit ? btn("Del", () => this.confirm("Delete message", "Delete this message, on the device and in Home Assistant?", "Delete", () => this.act("delete", { message: m.id })), "r") : null, way),
-        el("span", { className: "tm", textContent: this.stamp(m.when, "clock"), title: this.stamp(m.when) + (m.snr != null ? " · SNR " + m.snr : "") }),
-        m.sender ? el("span", { className: "who", style: "color:" + (mine ? "#8cc8ff" : this.tint(m.sender)), textContent: m.sender, onclick: () => { const c = mine ? null : this.find(m.sender); if (c) { this.tab = "contacts"; this.person = c.pubKey; this.render(); } else if (!mine) this.mention(m.sender); } }) : null,
-        mine && m.delivery ? el("span", { className: "st", textContent: "→ " + m.delivery }) : null, this.body(m.text)));
+      const mine = m.out, way = mine ? (m.flood ? badge("F", "F", "Sent by flood") : null) : hops == null ? null : hops ? badge("H", hops + "H", hops + " hops") : m.flood ? badge("F", "F", "Flood, heard directly") : badge("D", "D", "Direct");
+      out.push(el("div", { className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : ""), onclick: (e) => { if (!e.target.closest("button,a,.who") && !String(this.shadowRoot.getSelection?.() || getSelection())) { this.at = this.atEnd(60) ? null : box.scrollTop; this.msg = m.id; this.renderMain(); } } },
+        el("span", { className: "acts" }, dm ? null : badge("sc", (m.scope || "*").replace(/^#/, ""), !m.scope ? "Sent without scope (all repeaters)" : m.scope === "?" ? "Sent with a scope this device does not know" : "Sent with scope " + m.scope), m.sf ? badge("sf", m.sf === 255 ? "All SF" : "SF" + m.sf, (mine ? "Sent on " : "Received on ") + (m.sf === 255 ? "every SF in use" : "SF" + m.sf)) : null, way,
+          this.canEdit ? btn("Del", () => this.remove(m), "r", { title: "Delete message" }) : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender), "p", { title: "Reply to sender" }) : null, ...(this.canWrite ? [1, 2].map((n) => btn("Q" + n, () => this.quick(m, n), "", { title: "Quick reply " + n })) : [])),
+        el("span", { className: "tm", textContent: this.stamp(m.when) }), m.sender ? this.name(m) : null,
+        mine && m.delivery ? el("span", { className: "st", textContent: "→ " + m.delivery }) : null, m.badge ? el("span", { className: "st", textContent: m.badge, title: (dm ? "Delivery / retry / route" : "Route") + " (F flood, D direct, nH hops) / heard repeats: " + m.badge }) : null, this.body(m.text)));
     }
     box.replaceChildren(...(rows.length ? out : [div("emp", "No messages")]));
     box.scrollTop = end ? box.scrollHeight : top;
@@ -413,20 +537,26 @@ class McTermPanel extends HTMLElement {
   }
 
   // --- map ---
+  leaflet() { return window.L ? Promise.resolve() : new Promise((ok) => document.head.append(el("script", { src: "/mcterm_static/leaflet.js", onload: ok, onerror: ok }))); }
+  tiles0(map) { L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "origin", attribution: "© OpenStreetMap contributors" }).addTo(map); }
   async renderMap() {
     const map = el("div", { id: "map", className: this.dark ? "dark" : "" }), search = el("input", { placeholder: "Search name or key", ariaLabel: "Search" }), hits = el("div"), find = el("div", { className: "find", hidden: true }, search, hits);
     const kinds = [1, 2, 3, 4].map((n) => el("button", { type: "button", className: `b sel t${n}` + (!this.kinds.size || this.kinds.has(n) ? " on" : ""), textContent: TYPE[n], onclick: () => { this.kinds.has(n) ? this.kinds.delete(n) : this.kinds.add(n); kinds.forEach((k, i) => k.classList.toggle("on", !this.kinds.size || this.kinds.has(i + 1))); this.markers(); } }));
     const pick = (ids) => () => { this.ids = ids; names.classList.toggle("on", !ids); idb.classList.toggle("on", ids); this.markers(); };
     const names = btn("Names", pick(false), this.ids ? "" : "on"), idb = btn("IDs", pick(true), this.ids ? "on" : ""), night = btn(this.dark ? "Light" : "Dark", () => { this.dark = !this.dark; map.classList.toggle("dark", this.dark); night.textContent = this.dark ? "Light" : "Dark"; });
     search.oninput = () => { const q = search.value.trim().toLowerCase(); hits.replaceChildren(...(q ? this.contacts().filter((c) => point(c.gps) && (this.nameOf(c).toLowerCase().includes(q) || c.pubKey.toLowerCase().startsWith(q))).slice(0, 30).map((c) => el("button", { type: "button", textContent: this.nameOf(c), onclick: () => this.show(c.pubKey) })) : [])); };
-    this.main.replaceChildren(div("hdr", el("span", { className: "htl", textContent: "Map" })), div("leg", ...kinds, "Marker type"), div("mapw", map, div("mtl", names, idb, night, div("", btn("+", () => { find.hidden = !find.hidden; if (!find.hidden) search.focus(); }, "p", { ariaLabel: "Search", title: "Search" }), find))));
-    if (!window.L) await new Promise((ok) => document.head.append(el("script", { src: "/mcterm_static/leaflet.js", onload: ok, onerror: ok })));
+    this.main.replaceChildren(div("hdr", el("span", { className: "htl", textContent: "Map" })), div("leg", ...kinds, "Marker type"), div("mapw", map, div("mtl", this.line1 ? btn("Hide path", (e) => { this.line1 = null; e.target.remove(); this.route?.remove(); }, "y") : null, names, idb, night, div("", btn("+", () => { find.hidden = !find.hidden; if (!find.hidden) search.focus(); }, "p", { ariaLabel: "Search", title: "Search" }), find))));
+    await this.leaflet();
     if (!window.L || !map.isConnected) return;
     this.lmap = L.map(map, { preferCanvas: true });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "origin", attribution: "© OpenStreetMap contributors" }).addTo(this.lmap);
+    this.tiles0(this.lmap);
     this.layer = L.layerGroup().addTo(this.lmap);
+    if (this.line1) {
+      this.route = L.layerGroup().addTo(this.lmap); this.place = null;
+      this.line1.forEach((x, i, all) => i && L.polyline([all[i - 1].p, x.p], { color: "#ffd21f", weight: 4, opacity: 0.9, dashArray: x.gap ? "6 9" : null }).addTo(this.route));
+    }
     const pts = this.contacts().map((c) => point(c.gps)).filter(Boolean), at = this.place;
-    if (at) this.lmap.setView(at[0], at[1]); else if (this.board.position) this.lmap.setView(this.board.position, 11); else if (pts.length) this.lmap.fitBounds(pts, { maxZoom: 12, padding: [20, 20] }); else this.lmap.setView([this._hass.config.latitude, this._hass.config.longitude], 9);
+    if (this.line1) this.lmap.fitBounds(this.line1.map((x) => x.p), { maxZoom: 14, padding: [40, 40] }); else if (at) this.lmap.setView(at[0], at[1]); else if (this.board.position) this.lmap.setView(this.board.position, 11); else if (pts.length) this.lmap.fitBounds(pts, { maxZoom: 12, padding: [20, 20] }); else this.lmap.setView([this._hass.config.latitude, this._hass.config.longitude], 9);
     this.lmap.on("moveend", () => { this.place = [this.lmap.getCenter(), this.lmap.getZoom()]; this.markers(); });
     this.markers();
     if (this.focusOn) { this.show(this.focusOn); this.focusOn = null; }
@@ -439,7 +569,7 @@ class McTermPanel extends HTMLElement {
     const named = rows.length <= 120;  // more names than that only hide each other
     this.layer.clearLayers();
     const put = (p, color, r, name, key, pop) => { const m = L.circleMarker(p, { radius: r, color: "#000", weight: 2, fillColor: color, fillOpacity: 0.95 }).bindPopup(pop, { autoPan: false }).addTo(this.layer); if (named || r > 8) m.bindTooltip(el("span", { textContent: name }), { permanent: true, direction: "right", offset: [7, 0], className: "lbl" }); marks.set(key, m); };
-    for (const [c, p] of rows) put(p, DOT[c.type] || "#777", 7, this.ids ? this.short(c) : this.nameOf(c), c.pubKey, () => div("pop", el("b", { style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", {}, ...this.badges(c).filter(Boolean).flatMap((x) => [x, " "])), this.board.position ? el("span", { className: "u", textContent: far(this.board.position, p).toFixed(1) + " km" }) : null, btn("Details", () => { this.tab = "contacts"; this.person = c.pubKey; this.render(); })));
+    for (const [c, p] of rows) put(p, DOT[c.type] || "#777", 7, this.ids ? this.short(c) : this.nameOf(c), c.pubKey, () => div("pop", el("b", { style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", {}, ...this.badges(c).filter(Boolean).flatMap((x) => [x, " "])), this.board.position ? el("span", { className: "u", textContent: far(this.board.position, p).toFixed(1) + " km" }) : null, btn("Details", () => this.visit(c.pubKey))));
     if (this.board.position) put(this.board.position, "#ff3b30", 9, this.board.name, "self", () => div("pop", el("b", { textContent: this.board.name }), "This device"));
     this.marks = marks;
     if (open) marks.get(open)?.openPopup();
@@ -452,8 +582,9 @@ class McTermPanel extends HTMLElement {
   }
   open(id) { this.leave(() => { this.page = id; this.renderMain(); }); }
   tiles() {
-    const own = this.board.admin ? [{ id: "ha", title: "Home Assistant", sub: "Contact list, messages to keep, access", group: "Home Assistant" }] : [];
-    return [...this.pages.filter((p) => p.id === "sensors" || (this.board.admin && this.needs(p.n))), ...own];
+    const list = this.pages.filter((p) => p.id === "sensors" || (this.board.admin && this.needs(p.n)));
+    if (this.board.admin) list.splice(list.findIndex((p) => p.id === "ha_alarm"), 0, { id: "ha", title: "Home Assistant", sub: "Contact list, messages to keep, access", group: "Home Assistant" });
+    return list;
   }
   renderMgmt() {
     const tiles = this.tiles(), groups = [...new Set(tiles.map((t) => t.group))], order = ["Device", "Radio", "Network", "Location", "Maintenance", "Advanced", "Home Assistant"].filter((g) => groups.includes(g));
@@ -482,19 +613,20 @@ class McTermPanel extends HTMLElement {
   }
   line(label, ...kids) { return div("kr", el("div", { className: "kk", textContent: label }), div("kc", ...kids)); }
   fillPage(page) {
-    const own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = page.id !== "ha" && this.board.admin ? page.rows.filter((r) => this.needs(r.n)).map((r) => this.row(r)) : [];
+    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? page.rows.filter((r) => this.needs(r.n)).map((r) => this.row(r)) : [];
     const more = page.id === "contacts" ? [div("sh", "Blocked"), ...(this.board.settings.blocked.length ? this.board.settings.blocked.map((b) => this.line(b.name || b.key, btn("Unblock", () => this.act("action", { name: "unblock", value: b.key + " " + b.name }, "Unblocked"), "", { disabled: !this.canEdit }))) : [div("emp", "Nobody is blocked")])] : [];
-    const note = page.id !== "ha" && page.id !== "sensors" && !this.canEdit ? [div("hlp", this.why + ": values can be read, not changed.")] : [];
+    const note = !mine && page.id !== "sensors" && page.id !== "ha_alarm" && !this.canEdit ? [div("hlp", this.why + ": values can be read, not changed.")] : [];
     this.rows.replaceChildren(...note, ...own, ...rows, ...more); this.saveState();
     if (page.id === "sensors") this.fillCurves(true);
   }
-  saveState() { if (this.save) this.save.disabled = !this.dirty.size || !this.canEdit; }
+  mayEdit() { return this.page === "ha_alarm" || this.canEdit; }  // that page belongs to Home Assistant and works without the device
+  saveState() { if (this.save) this.save.disabled = !this.dirty.size || !this.mayEdit(); }
   row(r) {
     if (r.t === "head") return div("sh", r.l);
     if (r.t === "hint") return div("hlp", r.l);
     if (r.t === "info") return this.line(r.l, el("span", { className: "kv", textContent: this.read(r.v), "data-live": r.v }));
     if (r.t === "act") return this.line(r.l, ...r.b.map(([text, name, value, cls, ask]) => btn(text, () => { const run = () => this.act("action", { name, value: name === "clock" ? this.localTime() : value }, "Done"); ask ? this.confirm(r.l, ask, text, run) : run(); }, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why })));
-    const path = r.g + "." + r.k, stored = this.shownValue(r, this.value(path)), value = this.dirty.has(path) ? this.dirty.get(path) : stored, off = !this.canEdit;
+    const path = r.g + "." + r.k, stored = this.shownValue(r, this.value(path)), value = this.dirty.has(path) ? this.dirty.get(path) : stored, off = !this.mayEdit();
     const line = this.line(r.l), box = line.querySelector(".kc");
     const set = (v, redraw) => { v = String(v); v === stored ? this.dirty.delete(path) : this.dirty.set(path, v); line.classList.toggle("dirty", this.dirty.has(path)); this.saveState(); if (redraw && this.pages.some((x) => x.rows.some((y) => (y.n || "").includes(path)))) { const top = this.rows.scrollTop; this.fillPage(this.tiles().find((t) => t.id === this.page)); this.rows.scrollTop = top; } };
     const drop = (list) => { if (!list.some(([v]) => String(v) === value)) list = [[value, value === "" ? "--" : value], ...list]; return el("select", { disabled: off, ariaLabel: r.l, onchange: (e) => set(e.target.value, true) }, ...list.map(([v, t, no]) => el("option", { value: v, textContent: t, disabled: !!no, selected: String(v) === value }))); };

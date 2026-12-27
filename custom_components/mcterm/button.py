@@ -1,4 +1,4 @@
-"""Buttons: adverts and mark all read."""
+"""Buttons: adverts, mark all read, stop the alarm."""
 
 from __future__ import annotations
 
@@ -19,13 +19,18 @@ class McTermButton(ButtonEntityDescription):
     """What a button does and which HA Access it needs."""
 
     press: Callable[[McTermHub], Awaitable[None]]
-    access: int = ACCESS_FULL
+    access: int | None = ACCESS_FULL  # None: works without the board
+
+
+async def _stop_alarm(hub: McTermHub) -> None:
+    hub.alarm.stop()
 
 
 BUTTONS = (
     McTermButton(key="advert", translation_key="advert", press=lambda h: h.advert(False)),
     McTermButton(key="advert_flood", translation_key="advert_flood", press=lambda h: h.advert(True)),
     McTermButton(key="read_all", translation_key="read_all", access=ACCESS_CHAT, press=lambda h: h.mark_read("all", "")),
+    McTermButton(key="alarm_stop", translation_key="alarm_stop", access=None, press=_stop_alarm),
 )
 
 
@@ -47,7 +52,8 @@ class McTermButtonEntity(McTermEntity, ButtonEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.hub.access >= self.entity_description.access
+        access = self.entity_description.access
+        return access is None or (super().available and self.hub.access >= access)
 
     async def async_press(self) -> None:
         await self.entity_description.press(self.hub)

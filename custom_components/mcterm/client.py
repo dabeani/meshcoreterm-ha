@@ -61,6 +61,7 @@ class McTermClient:
         on_read: Callable[[str, str], None] | None = None,
         on_auth_failed: Callable[[], None] | None = None,
         on_heard: Callable[[list[dict[str, Any]]], None] | None = None,
+        on_radio: Callable[[bool], None] | None = None,
     ) -> None:
         self._session = session
         self.host = host
@@ -71,6 +72,7 @@ class McTermClient:
         self._on_read = on_read or (lambda kind, key: None)
         self._on_auth_failed = on_auth_failed or (lambda: None)
         self._on_heard = on_heard or (lambda nodes: None)
+        self._on_radio = on_radio or (lambda sending: None)
         self._token: str | None = None
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._pending: dict[str, asyncio.Future[dict[str, Any]]] = {}
@@ -317,6 +319,8 @@ class McTermClient:
             if code == "browser_active":
                 raise BrowserFirst("Paused: the WebUI of the board is open in a browser")
             raise McTermError(code)
+        elif event in ("rx_radio", "tx_radio", "tx"):
+            self._on_radio(event != "rx_radio")
         elif event == "msgdel":
             self._on_delete(str(frame.get("kind")), int(frame.get("ring", -1)))
         elif event == "heard":

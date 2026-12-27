@@ -42,7 +42,7 @@ from .contacts import log_options
 from .hub import McTermHub
 from .mgmt import PAGES, ROWS
 
-CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "lastmod", "gps", "telemetry")
+CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "advEnc", "advPath", "lastmod", "gps", "telemetry", "rcli")
 ACTIONS = (
     "reboot", "shutdown", "lock", "play", "advert", "read_all", "clear_all", "gps", "gps_time", "clock", "purge",
     "favorite", "contact_delete", "block", "unblock",
@@ -60,7 +60,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     )
     frontend.add_extra_js_url(hass, await _module_url(hass))
     await async_update_panel(hass)
-    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact):
+    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact, ws_alarm):
         websocket_api.async_register_command(hass, command)
 
 
@@ -111,7 +111,7 @@ def _hub(
 @callback
 def _live(hub: McTermHub, admin: bool) -> dict[str, Any]:
     """What changes all the time."""
-    out = {"name": hub.name, "battery": hub.battery, "volts": hub.client.status.get("battMv"), "position": hub.position, "sensors": hub.sensor_view()}
+    out = {"name": hub.name, "battery": hub.battery, "volts": hub.client.status.get("battMv"), "position": hub.position, "sensors": hub.sensor_view(), "alarm": hub.alarm.active}
     if admin:
         out["status"] = hub.settings_view()["status"]
     return out
@@ -347,6 +347,14 @@ async def ws_options(hass: HomeAssistant, connection: websocket_api.ActiveConnec
     hass.config_entries.async_update_entry(hub.entry, options=options)
     hub.options_changed()
     await async_update_panel(hass)
+    connection.send_result(msg["id"])
+
+
+@websocket_api.websocket_command({vol.Required("type"): "mcterm/alarm", vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_alarm(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Stop the running alarm."""
+    _hub(hass, connection, msg["entry_id"], write=True).alarm.stop()
     connection.send_result(msg["id"])
 
 

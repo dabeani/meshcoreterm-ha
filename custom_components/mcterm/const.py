@@ -2,6 +2,7 @@
 
 DOMAIN = "mcterm"
 EVENT_MESSAGE = "mcterm_message"
+EVENT_ALARM = "mcterm_alarm"
 COLORS = 24  # colours for the names in the chat, drawn by www/panel.js
 CONF_KEEP = "keep_messages"
 CONF_SHARE = "share"
@@ -11,6 +12,7 @@ CONF_LOG_HOPS = "log_hops"
 CONF_LOG_MAX = "log_max"
 CONF_LOG_OVERWRITE = "log_overwrite"
 CONF_LOG_DAYS = "log_days"
+CONF_ALARM = "alarm"
 LOG_TYPES = ["companion", "repeater", "room", "sensor"]  # contact types 1 to 4
 LOG_HOPS_ANY = 64  # more than a packet can have
 DEFAULT_LOG_MAX, LOG_MIN, LOG_LIMIT = 2000, 100, 20000

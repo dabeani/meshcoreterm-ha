@@ -72,6 +72,27 @@ SCREEN = "ui.scr_w"
 LOCATION = [[0, "Disabled"], [1, "GPS"], [2, "Manual"]]
 
 
+def _triggers(group: str) -> list[Row]:
+    """What starts an alarm: the same rows for the device (ui) and for Home Assistant (ha)."""
+    p = f"{group}.alarm_"
+    return [
+        head("DM Trigger"),
+        sw(p + "dm_enabled", "Trigger: DM"),
+        text(p + "dm_phrase", "DM Phrase", place="trigger text, case-insensitive"),
+        sel(p + "dm_match", "DM Match", MATCH),
+        sel(p + "dm_any", "DM Senders", [[1, "Any sender"], [0, "Specific senders"]]),
+        text(p + "dm_senders", "Senders", 600, p + "dm_any=0", kind="people"),
+        head("Channel Trigger"),
+        sw(p + "ch_enabled", "Trigger: Channel"),
+        text(p + "ch_phrase", "Ch Phrase", place="trigger text, case-insensitive"),
+        sel(p + "ch_match", "Ch Match", MATCH),
+        sel(p + "ch_all", "Channels", [[1, "All channels"], [0, "Specific channels"]]),
+        text(p + "ch_mask", "Which channels", 20, p + "ch_all=0", kind="chans"),
+        sel(p + "ch_sender_any", "Ch Senders", [[1, "Any sender"], [0, "Specific senders"]]),
+        text(p + "ch_senders", "Senders", 400, p + "ch_sender_any=0", kind="names"),
+    ]
+
+
 def _tracking(needs: str) -> list[Row]:
     return [
         sw("node.tracking_enabled", "Position Tracking", needs),
@@ -165,20 +186,7 @@ PAGES: list[dict[str, Any]] = [
     {"id": "alarm", "title": "Alarm", "sub": "Remote alarm triggers and blink", "group": "Device", "n": "ui.alarm_available", "rows": [
         num("ui.alarm_duration_s", "Alarm Seconds", 0, 999),
         sel("ui.alarm_style", "Alarm Sound", [[0, "Wail"], [1, "Police"], [2, "Fire"], [3, "Ambulance"]]),
-        head("DM Trigger"),
-        sw("ui.alarm_dm_enabled", "Trigger: DM"),
-        text("ui.alarm_dm_phrase", "DM Phrase", place="trigger text, case-insensitive"),
-        sel("ui.alarm_dm_match", "DM Match", MATCH),
-        sel("ui.alarm_dm_any", "DM Senders", [[1, "Any sender"], [0, "Specific senders"]]),
-        text("ui.alarm_dm_senders", "Senders", 600, "ui.alarm_dm_any=0", kind="people"),
-        head("Channel Trigger"),
-        sw("ui.alarm_ch_enabled", "Trigger: Channel"),
-        text("ui.alarm_ch_phrase", "Ch Phrase", place="trigger text, case-insensitive"),
-        sel("ui.alarm_ch_match", "Ch Match", MATCH),
-        sel("ui.alarm_ch_all", "Channels", [[1, "All channels"], [0, "Specific channels"]]),
-        text("ui.alarm_ch_mask", "Which channels", 20, "ui.alarm_ch_all=0", kind="chans"),
-        sel("ui.alarm_ch_sender_any", "Ch Senders", [[1, "Any sender"], [0, "Specific senders"]]),
-        text("ui.alarm_ch_senders", "Senders", 400, "ui.alarm_ch_sender_any=0", kind="names"),
+        *_triggers("ui"),
         head("Display", SCREEN),
         sw("ui.alarm_blink_enabled", "Blink on Alarm", SCREEN),
         sel("ui.alarm_blink_ms", "Blink Interval", BLINK, SCREEN),
@@ -318,6 +326,9 @@ PAGES: list[dict[str, Any]] = [
         act("Purge w/o favs", ["Purge", "purge", "nofavs", "r", "Delete all contacts on the device except favourites? Home Assistant keeps its own list."]),
     ]},
     {"id": "channels", "title": "Channels", "sub": "Channels and scopes", "group": "Advanced", "n": "", "rows": []},
+    {"id": "ha_alarm", "title": "Alarm", "sub": "Remote alarm triggers for automations", "group": "Home Assistant", "n": "", "rows": [
+        num("ha.alarm_duration_s", "Alarm Seconds", 0, 999), *_triggers("ha"),
+    ]},
 ]  # fmt: skip
 
 ROWS = {f"{row['g']}.{row['k']}": row for page in PAGES for row in page["rows"] if "k" in row}

@@ -8,6 +8,7 @@ from collections import Counter
 from collections.abc import Callable
 import hashlib
 import logging
+import re
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -20,6 +21,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
+from .alarm import Alarm
 from .client import CommandError, McTermClient, McTermError
 from .contacts import ContactLog
 from .mgmt import ROWS, check, shown
@@ -48,6 +50,21 @@ def _number(value: Any) -> float | None:
         return float(value)
     except (TypeError, ValueError):
         return None
+
+
+def _hashes(path: Any, encoded: Any) -> list[str]:
+    """The repeaters of a path. The length byte holds the bytes per repeater (upper two bits) and their number."""
+    path, encoded = str(path or "").upper(), int(encoded or 0)
+    size = 2 * ((encoded >> 6) + 1)
+    return [path[i : i + size] for i in range(0, min(len(path), size * (encoded & 63)), size)] if 0 < encoded < 255 else []
+
+
+def _rssi(raw: dict[str, Any]) -> int | None:
+    """Signal strength; channel messages have it in their route text only."""
+    value = raw.get("rssi")
+    if value is None and (hit := re.search(r"RSSI:(-?\d+)", str(raw.get("route") or ""))):
+        value = int(hit[1])
+    return value if value is not None and value < 0 else None
 
 
 def _channel_key(key: str) -> str | None:
@@ -94,8 +111,10 @@ class McTermHub:
             on_read=self._read,
             on_auth_failed=lambda: entry.async_start_reauth(hass),
             on_heard=self._heard,
+            on_radio=lambda sending: self.push({"type": "radio", "sending": sending}),
         )
-        self.log = ContactLog(hass, entry.entry_id, lambda: entry.options, self._contact_on_board, self._push)
+        self.alarm = Alarm(hass, self)
+        self.log = ContactLog(hass, entry.entry_id, lambda: entry.options, self._contact_on_board, self.push)
 
     # --- life cycle ----------------------------------------------------------------------------------------------
 
@@ -116,6 +135,7 @@ class McTermHub:
 
     async def stop(self) -> None:
         """Log out and save."""
+        self.alarm.stop()
         if self.connected:
             self.seen_at = dt_util.utcnow().timestamp()
         await self.client.logout()
@@ -244,13 +264,13 @@ class McTermHub:
             self._state_due = True  # once per five minutes: a later call would push the write back for ever
             self._state.async_delay_save(self._state_data, 300)
         async_dispatcher_send(self.hass, self.signal, what)
-        self._push({"type": "changed", "what": sorted(what)})
+        self.push({"type": "changed", "what": sorted(what)})
 
     async def _after_connect(self) -> None:
         """What the board does not send by itself."""
         await self.client.missed()
         await self.client.load_presets()
-        self._push({"type": "changed", "what": ["settings"]})
+        self.push({"type": "changed", "what": ["settings"]})
 
     @callback
     def _update_device(self) -> None:
@@ -342,6 +362,13 @@ class McTermHub:
             "flood": bool(raw.get("flood")),
             "scope": str(raw.get("packetScope") or ""),
             "ring": raw.get("ring"),
+            "path": _hashes(raw.get("path"), raw.get("plen")),
+            "repeats": [str(r).strip("[]").upper() for r in raw.get("repeaters") or []],
+            "rssi": _rssi(raw),
+            "sf": raw.get("sf"),
+            "sent": int(raw.get("sent") or 0),
+            "route": str(raw.get("route") or ""),
+            "badge": str(raw.get("badge") or ""),
         }
 
     def view(self, message: dict[str, Any]) -> dict[str, Any]:
@@ -356,7 +383,7 @@ class McTermHub:
             for message in gone:
                 del self.history[message["id"]]
             self._cut = max(self._cut, gone[-1]["when"])
-            self._push({"type": "deleted", "ids": [m["id"] for m in gone]})
+            self.push({"type": "deleted", "ids": [m["id"] for m in gone]})
         self._update_colors()
 
     @callback
@@ -403,7 +430,7 @@ class McTermHub:
             return
         self._trim()
         self._save()
-        self._push({"type": "messages", "messages": [self.view(m) for m in fresh + changed if m["id"] in self.history]})
+        self.push({"type": "messages", "messages": [self.view(m) for m in fresh + changed if m["id"] in self.history]})
         # The very first load brings the board's old messages: history, not news. Later loads (after a connection loss
         # or a restart) bring what was missed meanwhile, and that is reported.
         if self._first_load:
@@ -414,6 +441,7 @@ class McTermHub:
             self.last_message = message
             self.hass.bus.async_fire(EVENT_MESSAGE, {"entry_id": self.entry.entry_id, "board": self.name, **message})
             async_dispatcher_send(self.hass, f"{self.signal}_message", message)
+            self.alarm.check(message)
 
     @callback
     def _deleted(self, kind: str, ring: int) -> None:
@@ -424,7 +452,7 @@ class McTermHub:
             del self.history[gone["id"]]
             self._update_colors()
             self._save()
-            self._push({"type": "deleted", "ids": [gone["id"]]})
+            self.push({"type": "deleted", "ids": [gone["id"]]})
 
     @callback
     def _read(self, kind: str, key: str) -> None:
@@ -441,11 +469,11 @@ class McTermHub:
             message["unread"] = False
         if rows:
             self._save()
-            self._push({"type": "messages", "messages": [self.view(m) for m in rows]})
+            self.push({"type": "messages", "messages": [self.view(m) for m in rows]})
             async_dispatcher_send(self.hass, self.signal, {"messages"})
 
     @callback
-    def _push(self, event: dict[str, Any]) -> None:
+    def push(self, event: dict[str, Any]) -> None:
         for listener in list(self.listeners):
             listener(self, event)
 
@@ -509,6 +537,10 @@ class McTermHub:
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err
         group, key = path.split(".")
+        if group == "ha":  # belongs to Home Assistant: works without the board
+            self.alarm.set(key, wire)
+            self._changed({"settings"})
+            return
         await self._newer_command("set", g=group, k=key, v=wire)
         target = self.client.node if group == "node" else self.client.ui
         # Shown at once; the device sends its own list a moment later. Values it stores in another form wait for that.
@@ -532,7 +564,7 @@ class McTermHub:
         if total:
             place = "SD Card" if status.get("prefsPrimaryStore") == 1 else "Internal"
             status["storage"] = f"{place} · {used / 1048576:.1f} / {total / 1048576:.1f} MB ({round(used * 100 / total)}% used)"
-        return {"node": node, "ui": ui, "status": status, "presets": self.client.presets, "blocked": self.client.blocked}
+        return {"node": node, "ui": ui, "ha": self.alarm.settings, "status": status, "presets": self.client.presets, "blocked": self.client.blocked}
 
     async def action(self, name: str, value: str) -> None:
         """A button of the page."""
@@ -605,7 +637,7 @@ class McTermHub:
         gone = [i for i in idents if self.history.pop(i, None)]
         self._update_colors()
         self._save()
-        self._push({"type": "deleted", "ids": gone})
+        self.push({"type": "deleted", "ids": gone})
 
     async def set_value(self, group: str, key: str, value: Any) -> None:
         """Change a setting on the board and show it at once."""
@@ -664,7 +696,7 @@ class McTermHub:
             del self.history[ident]
         self._update_colors()
         self._save()
-        self._push({"type": "deleted", "ids": gone})
+        self.push({"type": "deleted", "ids": gone})
 
     async def set_scope(self, name: str, scope: str) -> None:
         """Region of a channel: a region, "none" (the default region) or "unscoped". Without a name: the default."""
