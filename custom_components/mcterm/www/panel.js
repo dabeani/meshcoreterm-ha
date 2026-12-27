@@ -1,229 +1,141 @@
-// MC-Term page and dashboard card for Home Assistant: chat, contacts, map, settings. Plain web component, no build step.
-// Names and texts come from the radio: they are only ever set as text, never as HTML.
-const T = {
-  en: { chat: "Chat", contacts: "Contacts", map: "Map", settings: "Settings", channels: "Channels", direct: "Direct messages",
-    none: "No MC-Term device yet. Add it under Settings > Devices & services.", noshare: "No MC-Term device is shared with you. An administrator can change that in the settings of the MC-Term page.",
-    pick: "Select a conversation", empty: "No messages yet", write: "Message", send: "Send", search: "Search", offline: "Not connected", online: "Connected",
-    noaccess: "Sending is off: HA Access on the device is Read.", readonly: "Read only: an administrator can allow writing.",
-    nosettings: "Changing settings needs HA Access = Full on the device (Mgmt > UI).", all: "All", companions: "Companions",
-    repeaters: "Repeaters", rooms: "Rooms", sensors: "Sensors", hop: "hop", hops: "hops", direct1: "direct", read: "Mark all read", back: "Back",
-    nopos: "No contact has a position.", advert: "Send advert", zero: "Zero hop", flood: "Flood", open: "Open device page", reply: "Reply", newest: "Newest messages", older: "Show older messages", unread: "New messages",
-    today: "Today", yesterday: "Yesterday", you: "You", nothing: "Nothing found",
-    more: "{n} more: use the search", delivered: "Delivered", pending: "Pending", failed: "Not delivered", heard: "Last heard", menu: "Menu", device: "Device",
-    tsensors: "Sensors", nosens: "This device reports no sensor values.", status: "Status", h3: "3 hours", h24: "24 hours", h168: "7 days", collecting: "No history yet", webui: "WebUI", loading: "Loading…", since: "since", history: "Show history", addch: "Add channel", kindtag: "Open (#)", kindpriv: "Private", chname: "Name", tagHint: "Everybody who adds the same #name reads along.", privHint: "Only devices with the same key can read it. Leave the key empty for a new one; you find it on the device or in its WebUI under Share.",
-    key: "Key (optional)", region: "Region", defreg: "Default region", noreg: "None", unscoped: "Unscoped (all repeaters)", add: "Add", cancel: "Cancel", close: "Close", del: "Delete channel", delask: "Delete {n} with all its messages, also on the device?", manage: "Channel settings",
-    regions: "Regions", regionHint: "Repeaters pass a message on only if they serve its region. Without a region every repeater may.", newreg: "New region, e.g. at", delreg: "Remove", restore: "Add Public again", keep: "Messages to keep", keepHint: "In Home Assistant, for this device. The oldest go first. A name keeps its colour as long as one of its messages is kept.",
-    share: "Who may use this page", shareHint: "Direct messages are included. Settings stay with administrators.", admin: "Administrators only", shareread: "All users, read only", sharewrite: "All users, read and write" },
-  de: { chat: "Chat", contacts: "Kontakte", map: "Karte", settings: "Einstellungen", channels: "Kanäle", direct: "Direktnachrichten",
-    none: "Noch kein MC-Term-Gerät. Unter Einstellungen > Geräte & Dienste hinzufügen.", noshare: "Kein MC-Term-Gerät ist für dich freigegeben. Ein Administrator kann das in den Einstellungen der MC-Term-Seite ändern.",
-    pick: "Unterhaltung auswählen", empty: "Noch keine Nachrichten", write: "Nachricht", send: "Senden", search: "Suchen", offline: "Nicht verbunden", online: "Verbunden",
-    noaccess: "Senden ist aus: HA Access am Gerät steht auf Read.", readonly: "Nur lesen: Ein Administrator kann das Schreiben erlauben.",
-    nosettings: "Zum Ändern muss HA Access am Gerät auf Full stehen (Mgmt > UI).", all: "Alle", companions: "Companions",
-    repeaters: "Repeater", rooms: "Räume", sensors: "Sensoren", hop: "Hop", hops: "Hops", direct1: "direkt", read: "Alle gelesen", back: "Zurück",
-    nopos: "Kein Kontakt hat eine Position.", advert: "Advert senden", zero: "Zero Hop", flood: "Flood", open: "Geräteseite öffnen", reply: "Antworten", newest: "Neueste Nachrichten", older: "Ältere Nachrichten zeigen", unread: "Neue Nachrichten",
-    today: "Heute", yesterday: "Gestern", you: "Du", nothing: "Nichts gefunden",
-    more: "{n} weitere: Suche verwenden", delivered: "Zugestellt", pending: "Ausstehend", failed: "Nicht zugestellt", heard: "Zuletzt gehört", menu: "Menü", device: "Gerät",
-    tsensors: "Sensoren", nosens: "Dieses Gerät meldet keine Sensorwerte.", status: "Status", h3: "3 Stunden", h24: "24 Stunden", h168: "7 Tage", collecting: "Noch kein Verlauf", webui: "WebUI", loading: "Wird geladen…", since: "seit", history: "Verlauf zeigen", addch: "Kanal hinzufügen", kindtag: "Offen (#)", kindpriv: "Privat", chname: "Name", tagHint: "Jeder, der denselben #Namen hinzufügt, liest mit.", privHint: "Nur Geräte mit demselben Schlüssel können mitlesen. Ohne Schlüssel wird ein neuer erzeugt; du findest ihn am Gerät oder in dessen WebUI unter Share.",
-    key: "Schlüssel (optional)", region: "Region", defreg: "Standardregion", noreg: "Keine", unscoped: "Ohne Region (alle Repeater)", add: "Hinzufügen", cancel: "Abbrechen", close: "Schließen", del: "Kanal löschen", delask: "{n} mit allen Nachrichten löschen, auch am Gerät?", manage: "Kanaleinstellungen",
-    regions: "Regionen", regionHint: "Repeater leiten eine Nachricht nur weiter, wenn sie deren Region bedienen. Ohne Region darf es jeder Repeater.", newreg: "Neue Region, z. B. at", delreg: "Entfernen", restore: "Public wieder hinzufügen", keep: "Nachrichten behalten", keepHint: "In Home Assistant, für dieses Gerät. Die ältesten fallen zuerst weg. Ein Name behält seine Farbe, solange eine seiner Nachrichten da ist.",
-    share: "Wer diese Seite nutzen darf", shareHint: "Direktnachrichten sind eingeschlossen. Einstellungen bleiben bei den Administratoren.", admin: "Nur Administratoren", shareread: "Alle Benutzer, nur lesen", sharewrite: "Alle Benutzer, lesen und schreiben" },
-};
+// MC-Term page and dashboard card for Home Assistant: contacts, messages, map and management in the layout of the
+// MC-Term web interface. It shows what Home Assistant has stored; nothing is loaded from the device.
+// Plain web component, no build step. Names and texts come from the radio: they are only ever set as text, never as HTML.
 const CSS = `
-:host{display:block;height:100vh;height:100dvh;color:var(--primary-text-color);font-family:var(--ha-font-family-body,Roboto,sans-serif);font-size:14px;line-height:1.4;--line:var(--divider-color);--soft:var(--secondary-text-color);--panel:var(--card-background-color);--tint:.13;--name:.5;--mid:.6}
-:host([dark]){--tint:.2;--name:.8;--mid:.58}
-:host([card]){border-radius:var(--ha-card-border-radius,12px);border:1px solid var(--line);overflow:hidden}
-*{box-sizing:border-box}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0;padding:0}
-:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px}
-[hidden]{display:none!important}
-::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
-.app{container-type:inline-size;height:100%;display:flex;flex-direction:column;background:var(--primary-background-color)}
-header{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex:none}
-.ibtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--soft)}
-.ibtn:hover{background:var(--secondary-background-color);color:var(--primary-text-color)}
-.dev{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 0}
-.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff;background:linear-gradient(135deg,var(--primary-color),oklch(.55 .2 290))}
-.dev select{appearance:none;background:none;border:0;font-weight:600;font-size:16px;padding:0;max-width:220px;text-overflow:ellipsis;cursor:pointer}
-.dev select option{color:var(--primary-text-color);background:var(--panel)}
-.dev select:disabled{opacity:1;cursor:default}
-.state{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--soft);white-space:nowrap}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--error-color,#d33)}.dot.on{background:var(--success-color,#2e9e5b);box-shadow:0 0 0 3px oklch(.7 .15 150/.22)}
-nav{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--secondary-background-color);flex:none}
-nav button{display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 16px;border-radius:10px;color:var(--soft);font-weight:500;transition:.15s}
-nav button.on{background:var(--panel);color:var(--primary-color);box-shadow:0 1px 4px #0003}
-nav ha-icon{--mdc-icon-size:18px;display:flex}
-.info{flex:1 1 0;display:flex;justify-content:flex-end;gap:8px;min-width:0}
-.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:var(--secondary-background-color);font-size:12px;color:var(--soft);white-space:nowrap;--mdc-icon-size:16px}
-.info .ver{overflow:hidden;text-overflow:ellipsis;display:block}
-main{flex:1;min-height:0;display:flex}
-iframe{flex:1;border:0;width:100%;height:100%;background:#0d1118}
-.list{width:320px;flex:none;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel)}
-.scroll{flex:1;overflow-y:auto;padding:0 8px 12px}
-.find{display:flex;align-items:center;gap:4px;padding:12px 12px 4px}
-.field{flex:1;display:flex;align-items:center;gap:8px;min-width:0;padding:0 12px;height:40px;border-radius:12px;background:var(--secondary-background-color);color:var(--soft);--mdc-icon-size:18px}
-.field input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--primary-text-color)}
-.field:focus-within{box-shadow:0 0 0 2px var(--primary-color)}
-.sec{padding:14px 10px 6px;color:var(--soft);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:14px;margin-bottom:2px}
-.row:hover{background:var(--secondary-background-color)}
-.row.on{background:color-mix(in oklab,var(--primary-color) 18%,transparent)}
-.row .n{flex:1;min-width:0}.row .n>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row b{font-weight:500}.row.new b{font-weight:700}
-.row small{color:var(--soft);font-size:12px}
-.row .r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
-.badge{background:var(--primary-color);color:var(--text-primary-color,#fff);border-radius:99px;min-width:20px;text-align:center;padding:1px 6px;font-size:11px;font-weight:700}
-.av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:600;color:var(--soft);background:var(--secondary-background-color);--mdc-icon-size:19px;overflow:hidden}
-.av.sq{border-radius:12px}
-.c.av{color:#fff;background:linear-gradient(140deg,oklch(calc(var(--mid) + .06 + var(--d)) .15 var(--h)),oklch(calc(var(--mid) - .06 + var(--d)) .16 calc(var(--h) + 24)))}
-.chat{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
-.title{min-height:56px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:center}
-.title div{min-width:0}.title b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.title small{color:var(--soft)}
-.msgs{flex:1;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column}
-.day{align-self:center;margin:14px 0 6px;padding:3px 12px;border-radius:99px;font-size:12px;font-weight:500;color:var(--soft);background:var(--secondary-background-color)}
-.fresh{display:flex;align-items:center;gap:12px;margin:12px 0 4px;color:var(--primary-color);font-size:12px;font-weight:600}.fresh:before,.fresh:after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}
-.m{display:flex;gap:10px;align-items:flex-end;margin-top:12px;max-width:min(86%,720px);align-self:flex-start}
-.m.cont{margin-top:3px}
-.m .av{width:34px;height:34px;font-size:12px}.m .gap{width:34px;flex:none}
-.m.out{align-self:flex-end;flex-direction:row-reverse}
-.bub{min-width:0;padding:8px 13px 6px;border-radius:18px;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line)}
-.c .bub{background:linear-gradient(oklch(.6 .15 var(--h)/var(--tint)),oklch(.6 .15 var(--h)/var(--tint))),var(--panel);border-color:oklch(.6 .15 var(--h)/.28)}
-.m.last .bub{border-bottom-left-radius:6px}.m.out.last .bub{border-bottom-left-radius:18px;border-bottom-right-radius:6px}
-.out .bub{color:var(--text-primary-color,#fff);border-color:transparent;background:linear-gradient(135deg,var(--primary-color),color-mix(in oklab,var(--primary-color) 72%,oklch(.5 .2 290)))}
-.me .bub{box-shadow:0 0 0 2px var(--primary-color)}
-.who{font-size:13px;font-weight:600;color:oklch(calc(var(--name) + var(--d)) .15 var(--h))}
-.txt{white-space:pre-wrap}.txt.big{font-size:32px;line-height:1.25}
-.txt a{color:inherit;text-decoration:underline}
-.at{font-weight:600;padding:0 5px;border-radius:7px;background:var(--secondary-background-color)}
-.at.c{color:oklch(calc(var(--name) + var(--d)) .15 var(--h));background:oklch(.6 .15 var(--h)/.18)}
-.out .at{color:inherit;background:#ffffff33}
-.meta{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--soft);margin-top:2px;--mdc-icon-size:13px}.meta ha-icon{display:flex}
-.out .meta{color:inherit;opacity:.85;justify-content:flex-end}
-.rep{align-self:center;opacity:0;width:32px;height:32px;--mdc-icon-size:18px;transition:opacity .15s}
-.m:hover .rep,.rep:focus-visible{opacity:1}
-.down{position:absolute;right:20px;bottom:84px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px #0004;color:var(--primary-color)}
-form{display:flex;gap:10px;align-items:flex-end;padding:12px 16px;border-top:1px solid var(--line);background:var(--panel)}
-.comp{flex:1;min-width:0;display:flex;align-items:flex-end;gap:8px;border-radius:22px;background:var(--secondary-background-color);padding:0 14px}
-.comp:focus-within{box-shadow:0 0 0 2px var(--primary-color)}
-textarea{flex:1;min-width:0;resize:none;background:none;border:0;outline:0;padding:11px 0;max-height:120px;line-height:22px;height:44px}
-.cnt{font-size:11px;color:var(--soft);padding-bottom:14px}.cnt.over{color:var(--error-color,#d33);font-weight:700}
-.send{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--text-primary-color,#fff);background:var(--primary-color);--mdc-icon-size:20px;transition:.15s}
-.send:disabled{opacity:.35;cursor:default}
-.page{flex:1;min-width:0;overflow-y:auto;padding:16px}.wrap{max-width:1100px;margin:0 auto}.wrap.slim{max-width:760px}
-.bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.bar .field{flex:1 1 220px;background:var(--panel);border:1px solid var(--line)}
-.chip{padding:0 14px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--soft);font-weight:500}
-.chip.on{background:var(--primary-color);border-color:transparent;color:var(--text-primary-color,#fff)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.grid .row{background:var(--panel);border:1px solid var(--line);padding:12px;margin:0;border-radius:16px}
-.grid button.row:hover{border-color:var(--primary-color)}
-.star{color:#f5a623;--mdc-icon-size:18px}
-.grid.wide{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-.sens{display:flex;flex-direction:column;gap:10px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;min-width:0}.sens:hover{border-color:oklch(.65 .15 var(--h))}
-.sens .top{display:flex;align-items:center;gap:12px;width:100%}.sens .lab{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.big2{font-size:22px;font-weight:600;white-space:nowrap}.big2 small{font-size:13px;font-weight:500;color:var(--soft)}
-.sens svg{width:100%;height:80px;display:block;overflow:visible}.nohist{height:80px;width:100%;display:grid;place-items:center;color:var(--soft);font-size:12px}
-.ends{display:flex;justify-content:space-between;width:100%;color:var(--soft)}.ends small{font-size:11px}.val{color:var(--soft);text-align:right;overflow-wrap:anywhere}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;margin-bottom:16px;overflow:hidden}
-.card h3{margin:0;padding:16px 18px 6px;font-size:15px;font-weight:600}
-.set{display:flex;align-items:center;gap:14px;padding:12px 18px;min-height:56px}.set+.set{border-top:1px solid var(--line)}
-.set>span:first-child{flex:1;min-width:0}.set small{display:block;color:var(--soft);font-size:12px}
-.set select,.set input[type=number]{background:var(--secondary-background-color);border:1px solid transparent;border-radius:10px;padding:9px 10px;max-width:260px}
-.set select option{background:var(--panel)}
-.set input[type=number]{width:104px}
-.set input[type=checkbox]{appearance:none;width:44px;height:26px;border-radius:99px;background:var(--disabled-color,#999);position:relative;cursor:pointer;transition:.15s;flex:none;margin:0}
-.set input[type=checkbox]:after{content:"";position:absolute;inset:3px auto 3px 3px;width:20px;border-radius:50%;background:#fff;transition:.15s}
-.set input[type=checkbox]:checked{background:var(--primary-color)}.set input[type=checkbox]:checked:after{transform:translateX(18px)}
-.set :disabled{opacity:.5;cursor:default}
-.btn{background:var(--primary-color);color:var(--text-primary-color,#fff);border-radius:11px;padding:9px 16px;font-weight:500}.btn:disabled{opacity:.4;cursor:default}
-.btn.sec2{background:var(--secondary-background-color);color:var(--primary-text-color)}
-.sec.plus{display:flex;align-items:center;justify-content:space-between;padding-right:2px}.sec .ibtn{width:32px;height:32px;--mdc-icon-size:20px}
-.title .end{margin-left:auto}
-.btn.bad{background:var(--error-color,#c33);color:#fff}
-dialog{border:1px solid var(--line);border-radius:22px;padding:0;width:min(440px,calc(100vw - 24px));background:var(--panel);color:var(--primary-text-color);box-shadow:0 20px 60px #0007}
-dialog::backdrop{background:#0008}
-.dlg{padding:20px;display:flex;flex-direction:column;gap:14px}.dlg h2{margin:0;font-size:18px;font-weight:600}
-.dlg label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--soft)}
-.dlg input,.dlg select,.set input[type=text]{height:44px;padding:0 12px;border-radius:12px;border:1px solid transparent;background:var(--secondary-background-color);color:var(--primary-text-color);font-size:14px;min-width:0}
-.dlg select option{background:var(--panel)}
-.dlg p{margin:0;font-size:12px;color:var(--soft)}.dlg .bad2{color:var(--error-color,#c33)}
-.dlg .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.dlg .acts .left{margin-right:auto}
-.seg{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--secondary-background-color)}.seg button{flex:1;padding:8px;border-radius:9px;color:var(--soft);font-weight:500}.seg button.on{background:var(--panel);color:var(--primary-color)}
-.hint{padding:24px;text-align:center;color:var(--soft);margin:auto;--mdc-icon-size:44px}.hint ha-icon{display:block;opacity:.5;margin:0 auto 10px}
-.err{background:var(--error-color,#c00);color:#fff;padding:10px 16px;flex:none;cursor:pointer}
-#map{flex:1;min-width:0;z-index:0}
-:host([dark]) #map{background:#1b1d20}:host([dark]) #map .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}
-.back,.menu{display:none}
-@container (max-width:1000px){.info .ver{display:none}nav button{padding:7px 12px}}
-@container (max-width:760px){
-header{flex-wrap:wrap;gap:8px;padding:8px 10px}.menu{display:grid}:host([card]) .menu{display:none}.dev{flex:1}.info{flex:none}
-nav{order:5;width:100%}nav button{flex:1;padding:5px 2px;font-size:11px;gap:1px;flex-direction:column;min-width:0}
-.list{width:100%;border:0}.back{display:grid;margin-left:-8px}main.open .list{display:none}main:not(.open) .chat{display:none}
-.m{max-width:94%}.rep{display:none}.msgs{padding:8px 10px 12px}form{padding:8px 10px}.page{padding:12px 10px}.set{padding:12px 14px;flex-wrap:wrap}.title{padding:8px 12px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+:host{--bg:#0d1118;--pn:#131a24;--ln:#273348;--tx:#eef3ff;--mu:#8a9ab8;--bl:#1b6dff;--ye:#cca40a;--gn:#1d8d56;--rd:#a33a3a;--or:#8a5a10;--ac:#49a7ff;--ac2:#193f6f;
+display:block;height:100vh;height:100dvh;color:var(--tx);background:var(--bg);color-scheme:dark;font:13px/1.35 "IBM Plex Sans","Source Sans 3","Trebuchet MS",sans-serif}
+:host([tab=msgs]){--ac:#ff9f43;--ac2:#6a3d17}:host([tab=map]){--ac:#55d78b;--ac2:#1b5a37}:host([tab=mgmt]){--ac:#b78cff;--ac2:#4e367e}
+:host([card]){border:1px solid var(--ln);border-radius:var(--ha-card-border-radius,12px);overflow:hidden}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--ac);outline-offset:-1px}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#2a3850;border-radius:6px}
+.app{container-type:inline-size;position:relative;height:100%;display:flex;flex-direction:column;background:linear-gradient(180deg,#0d121b,#0b1018)}
+.sb{display:flex;align-items:center;gap:6px;height:30px;flex:none;padding:0 6px;background:linear-gradient(90deg,#0d1118,#111a2a);border-bottom:1px solid var(--ln)}
+.sb .side{flex:1 1 0;display:flex;align-items:center;gap:6px;min-width:0}.sb .side.r{justify-content:flex-end}
+.sb img{width:18px;height:18px;display:block}.sb .tt{font-size:11px;font-weight:700;letter-spacing:.06em;color:#d9e7ff;text-transform:uppercase}
+.sb select{appearance:none;background:none;border:0;padding:0;min-width:0;max-width:100%;color:var(--mu);font-size:11px;text-overflow:ellipsis;cursor:pointer}.sb select:disabled{opacity:1;cursor:default}.sb option{background:var(--pn);color:var(--tx)}
+.led{width:12px;height:12px;border-radius:50%;border:1px solid var(--tx);flex:none;background:var(--rd)}.led.on{background:var(--gn)}
+.pill{font:700 9px/17px "IBM Plex Sans","Trebuchet MS",sans-serif;letter-spacing:.04em;padding:0 7px;border:1px solid var(--rd);border-radius:99px;background:#142035;color:#ffd0d0;white-space:nowrap}.pill.on{color:#6eff9c;border-color:var(--gn)}
+.bat{display:flex;align-items:center;gap:3px;font-size:10px;font-weight:600;white-space:nowrap}.bat i{width:15px;height:8px;border:1px solid var(--tx);border-radius:2px;padding:1px;display:block}.bat i b{display:block;height:100%;background:#4ade80}
+.off{flex:none;padding:5px 10px;background:#33280a;border-bottom:1px solid var(--ye);color:#ffd060;font-size:12px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.tb{display:flex;height:50px;flex:none;border-top:1px solid var(--ln)}
+.tb button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--ln);background:#0f1620;color:var(--mu);font-weight:600;font-size:12px;letter-spacing:.03em;cursor:pointer;padding:0}
+.tb button:hover{background:#182130}.tb button.on{background:linear-gradient(180deg,var(--ac2),#10223c);color:var(--tx);border-color:var(--ac);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 40%,transparent)}
+.tb svg{width:20px;height:20px;display:block}.tb span{display:flex;align-items:center;gap:4px}.tb em{font-style:normal;font-size:10px;line-height:14px;padding:0 4px;border-radius:7px;background:#c53912;color:#fff}
+.hdr{display:flex;align-items:center;gap:4px;flex:none;min-height:36px;padding:5px 8px;background:linear-gradient(90deg,#0f1620,#132136);border-bottom:1px solid color-mix(in srgb,var(--ac) 32%,var(--ln))}
+.htl{flex:1;min-width:0;font-weight:700;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.htl.mid{text-align:center}
+.btn{background:#1a2336;color:var(--tx);border:1px solid var(--ln);border-radius:3px;padding:2px 9px;min-height:25px;font-size:12px;white-space:nowrap;cursor:pointer}
+.btn:hover{background:#253550}.btn.p{background:#1b3a6d;border-color:var(--bl)}.btn.r{background:#3a1818;border-color:var(--rd)}.btn.y{background:#33280a;border-color:var(--ye)}.btn:disabled{opacity:.4;cursor:default}
+.mc{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden}
+.lr,.kr{display:flex;align-items:center;gap:6px;width:100%;min-height:28px;padding:3px 7px;background:var(--pn);border:0;border-bottom:1px solid var(--ln);text-align:left}
+.lr{cursor:pointer}.lr:hover{background:#1a2a3f}.lr.new{box-shadow:inset 0 -1px var(--rd)}
+.nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.lr .nm.w{flex:1}.new .nm{font-weight:700}
+.id{flex:1;min-width:0;color:#93a3c0;font:12px "JetBrains Mono","IBM Plex Mono",Consolas,monospace;overflow:hidden;white-space:nowrap}.no{color:var(--ye);font-size:11px;min-width:28px}
+.bgs{display:flex;gap:2px;flex:none;align-items:center;margin-left:auto}
+.b{display:inline-block;padding:0 3px;border-radius:2px;text-align:center;font-size:10px;line-height:16px;border:1px solid #1a2540;background:#0f1520;color:var(--tx);white-space:nowrap}
+.b.t1{background:#000;border-color:#fff}.b.t2{background:#ffa500;border-color:#000;color:#000}.b.t3{background:#00f;border-color:#fff;color:#fff}.b.t4{background:#0f0;border-color:#000;color:#000}
+.b.D,.b.gp{background:#0d3520;border-color:var(--gn);color:#6eff9c}.b.F,.b.sc{background:#1b2a6d;border-color:var(--bl);color:#80b0ff}.b.H,.b.df{background:#3a2a10;border-color:var(--or);color:#ffb060}
+.b.fv{background:#33280a;border-color:var(--ye);color:#ffd060}.b.tl{background:#202030;border-color:#405080;color:#7090c0}.b.ha{background:#063344;border-color:#18bcf2;color:#7fdcff}
+.b.ag{color:var(--mu);background:#0b1018}.b.ag.on{color:#000;background:#2fbf71;border-color:var(--gn)}.b.ag.no2{color:#fff;background:var(--rd);border-color:var(--rd)}.b.cn{background:#000;border-color:#fff}.b.cn b{color:#ff4040}
+.b.sel{opacity:.3;cursor:pointer;line-height:20px;padding:0 6px}.b.sel.on{opacity:1}
+.kk{flex:none;width:150px;color:var(--mu);font-size:12px;overflow-wrap:anywhere}.kc{flex:1;min-width:0;display:flex;align-items:center;gap:6px;max-width:760px;flex-wrap:wrap}.kv{overflow-wrap:anywhere;font-size:12px}.u{color:var(--mu);font-size:12px}
+.kc input:not([type=checkbox]):not([type=range]),.kc select,.kc textarea,.sr input,.dlg input,.dlg select{flex:1;min-width:60px;background:#0b1018;border:1px solid var(--ln);border-radius:3px;padding:3px 6px;font-size:12px;min-height:25px}
+.kc textarea{min-height:48px;resize:vertical}.kc input[type=range]{flex:1;accent-color:var(--ac)}option{background:var(--pn);color:var(--tx)}
+.kr.dirty{box-shadow:inset 3px 0 0 #e6a23c}.kr.dirty .kk{color:#e6a23c}.kc label{display:flex;gap:5px;align-items:center;white-space:nowrap}.pick{flex-direction:column;align-items:flex-start!important;max-height:190px;overflow-y:auto;flex-wrap:nowrap!important}
+.sh{padding:4px 7px;background:#0b1118;color:var(--ye);font-size:11px;font-weight:700;border-top:1px solid var(--ln);border-bottom:1px solid var(--ln)}
+.hlp{color:#9bb4d8;font-size:11px;padding:6px 8px;border-bottom:1px dashed color-mix(in srgb,var(--ac) 45%,#2a3b58);background:#0e1624}
+.emp{padding:28px 12px;text-align:center;color:var(--mu)}
+.mgw{padding:6px}.mgg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:5px 0 9px}.mgb{background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:11px 4px;text-align:center;cursor:pointer;font-size:12px}.mgb:hover{background:#1a2a40;border-color:#3a5080}.mgb b{display:block}.mgb small{color:var(--mu);font-size:10px;display:block;margin-top:3px}
+.leg{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:none;padding:6px 8px;border-bottom:1px solid var(--ln);background:#0f1726;color:#9ab0cf;font-size:11px}
+.msg{padding:4px 7px;border-left:2px solid var(--ln);border-bottom:1px solid #1a2333;font-size:13px}.msg.un{border-left-color:#f0801a}.msg.me{background:#1c2438}.msg:after{content:"";display:block;clear:both}
+.msg .tm{color:var(--ye);font-size:11px;margin-right:6px;font-variant-numeric:tabular-nums}.msg .acts{float:right;display:flex;gap:2px;margin-left:8px}.msg .acts .btn{min-height:22px;padding:0 6px;font-size:11px}.msg .acts .b{line-height:20px;min-width:24px}
+.who{display:inline-block;max-width:16em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;margin-right:6px;padding:0 9px;border-radius:10px;line-height:19px;font-size:12px;font-weight:600;border:1px solid currentColor;background:#0b1018;cursor:pointer}
+.st{color:var(--mu);font-size:11px;margin-right:6px}.tx{white-space:pre-wrap;overflow-wrap:anywhere}.tx a{color:#8cc8ff}.at{font-weight:700}
+.sep{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:11px;padding:5px 8px}.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--ln)}.sep.fresh{color:#f0801a}
+.sr{display:flex;gap:5px;align-items:center;flex:none;padding:6px 7px;border-top:1px solid var(--ln);background:#0d1220}.sr input{min-height:30px;font-size:13px}.cnt{color:var(--mu);font-size:11px;font-variant-numeric:tabular-nums}.cnt.over{color:#ff8a8a}
+.down{position:absolute;right:16px;bottom:56px;z-index:3}
+#map{flex:1;min-height:0;z-index:0;background:#0b1018}#map.dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
+.mapw{flex:1;min-height:0;display:flex;position:relative}.mtl{position:absolute;right:8px;top:8px;z-index:2;display:flex;gap:4px;align-items:flex-start}.mtl .btn.on{background:#55d78b;color:#000}
+.find{width:min(260px,62vw);background:#0d1828;border:1px solid #1e3a5f}.find input{width:100%;background:#0b1018;border:0;border-bottom:1px solid #1e3a5f;padding:6px 7px}.find div{max-height:190px;overflow-y:auto}.find button{display:block;width:100%;text-align:left;background:#10192a;border:0;border-bottom:1px solid #1e2a40;padding:5px 7px;cursor:pointer}
+.leaflet-container{font:inherit!important}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0d1828!important;border:1px solid #1e3a5f;color:var(--tx)!important}.leaflet-popup-content{margin:9px 12px!important;min-width:170px}
+.leaflet-tooltip.lbl{background:#000c;color:#fff;border:1px solid #fff5;border-radius:3px;padding:0 4px;font-size:10px;line-height:15px;box-shadow:none}.leaflet-tooltip.lbl:before{display:none}
+.pop{display:flex;flex-direction:column;gap:6px}.pop b{font-size:14px}
+.ov{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#000a;padding:12px}.dlg{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:14px;background:var(--pn);border:1px solid var(--ac);border-radius:6px;display:flex;flex-direction:column;gap:9px;box-shadow:0 12px 40px #000}
+.dlg h2{margin:0;font-size:14px}.dlg p{margin:0;color:#b9c8e2;font-size:12px}.dlg label{display:flex;flex-direction:column;gap:3px;color:var(--mu);font-size:11px}.dlg .row{display:flex;gap:6px;justify-content:flex-end}.dlg .bad{color:#ff9090}.dlg .opt{text-align:left;min-height:30px}
+.nt{position:absolute;left:50%;transform:translateX(-50%);bottom:62px;z-index:20;max-width:92%;padding:8px 14px;border-radius:5px;border:1px solid var(--gn);background:#0d3520;color:#d8ffe6;cursor:pointer}.nt.bad{border-color:var(--rd);background:#3a1818;color:#ffd8d8}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:6px}.sens{background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:8px;text-align:left;cursor:pointer}.sens:hover{border-color:var(--ac)}.sens .top{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}.sens .top b{font-size:16px;color:#6eff9c;white-space:nowrap}.sens svg,.sens .noh{width:100%;height:60px;display:block;background:#0c1420;border:1px solid var(--ln)}.sens .noh{display:grid;place-items:center;color:var(--mu);font-size:11px}.sens .ends{display:flex;justify-content:space-between;color:var(--mu);font-size:10px;margin-top:3px}
+
+@container (max-width:640px){.kk{width:112px}.kc input:not([type=checkbox]):not([type=range]),.kc select,.kc textarea,.sr input,.dlg input,.dlg select,.find input{font-size:16px!important}.btn{min-height:32px}.lr{min-height:36px}.kr{min-height:36px}.sb .vlt{display:none}.mgg{gap:3px}.msg .acts .btn{min-height:26px}.b.sel{line-height:24px}.tb{height:54px}.down{bottom:62px}}
 `;
 const el = (tag, props = {}, ...kids) => {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) k in e ? (e[k] = v) : e.setAttribute(k, v);
-  e.append(...kids.filter((k) => k != null));
+  for (const [k, v] of Object.entries(props)) if (v !== undefined) k in e ? (e[k] = v) : e.setAttribute(k, v);
+  e.append(...kids.flat().filter((k) => k != null && k !== false));
   return e;
 };
-const ic = (name) => el("ha-icon", { icon: "mdi:" + name });
-const ibtn = (icon, title, onclick, cls = "") => el("button", { type: "button", className: "ibtn " + cls, title, ariaLabel: title, onclick }, ic(icon));
-const TYPE = { 1: "companions", 2: "repeaters", 3: "rooms", 4: "sensors" };
-const TYPE_ICON = { 1: "account", 2: "access-point", 3: "forum", 4: "thermometer" };
-const TABS = { chat: "message-text", contacts: "account-group", map: "map", sensors: "chart-line", settings: "cog", webui: "monitor-dashboard" };
-const TAB_NAME = { sensors: "tsensors" };  // "sensors" is the contact type
-const ADMIN = ["settings", "webui"];
-const SENSOR = { "°C": ["thermometer", 25], "%": ["water-percent", 230], hPa: ["gauge", 290], V: ["lightning-bolt", 85], mA: ["current-dc", 60], A: ["current-dc", 60], mW: ["flash", 60], W: ["flash", 60], ppm: ["molecule-co2", 150], lx: ["white-balance-sunny", 95], m: ["image-filter-hdr", 180] };
-const PAGE = 200;
-// 24 hues; neighbours in number are far apart, neighbours in hue differ in brightness.
-const tone = (n) => { const h = (n * 105) % 360; return `--h:${h};--d:${(h / 15) % 2 ? 0.05 : -0.04}`; };
-const initials = (name) => {
-  const w = String(name).replace(/[^\p{L}\p{N}\s_.-]/gu, " ").split(/[\s_.-]+/).filter(Boolean);
-  if (!w.length) return [...String(name)][0] || "?";
-  return (w.length > 1 ? [...w[0]][0] + [...w[1]][0] : [...w[0]].slice(0, 2).join("")).toUpperCase();
+const btn = (text, onclick, cls = "", more = {}) => el("button", { type: "button", className: "btn " + cls, textContent: text, onclick, ...more });
+const div = (cls, ...kids) => el("div", { className: cls }, ...kids);
+const badge = (cls, text, title) => el("span", { className: "b " + cls, textContent: text, title });
+const icon = (d) => { const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path"); s.setAttribute("viewBox", "0 0 24 24"); for (const [k, v] of [["d", d], ["fill", "none"], ["stroke", "currentColor"], ["stroke-width", "1.8"], ["stroke-linecap", "round"], ["stroke-linejoin", "round"]]) p.setAttribute(k, v); s.append(p); return s; };
+const TABS = {
+  contacts: ["Contacts", "CONTACTS", "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20.5c.6-3.800 3.800-5.500 8-5.500s7.400 1.700 8 5.500"],
+  msgs: ["Msgs", "MESSAGES", "M4 5h16v11H9.500L4 20z"],
+  map: ["Map", "MAP", "M12 21.500s-7-6.500-7-12a7 7 0 0 1 14 0c0 5.500-7 12-7 12zM12 7a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z"],
+  mgmt: ["Mgmt", "MANAGEMENT", "M10.4 5.3L10.6 2.5L13.4 2.5L13.6 5.3L15.6 6.1L17.7 4.3L19.7 6.3L17.9 8.4L18.7 10.4L21.5 10.6L21.5 13.4L18.7 13.6L17.9 15.6L19.7 17.7L17.7 19.7L15.6 17.9L13.6 18.7L13.4 21.5L10.6 21.5L10.4 18.7L8.4 17.9L6.3 19.7L4.3 17.7L6.1 15.6L5.3 13.6L2.5 13.4L2.5 10.6L5.3 10.4L6.1 8.4L4.3 6.3L6.3 4.3L8.4 6.1zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"],
 };
-const batt = (p) => (p >= 95 ? "battery" : p < 10 ? "battery-outline" : "battery-" + Math.floor(p / 10) * 10);
+const VIEWS = { chat: "msgs", settings: "mgmt", webui: "mgmt", sensors: "mgmt" };  // names of earlier versions, in dashboards
+const TYPE = { 1: "USR", 2: "RPT", 3: "SVR", 4: "SNS" };
+const DOT = { 1: "#e8eef8", 2: "#ffa500", 3: "#3a5bff", 4: "#2fe04a" };
+const SORTS = ["Last Heard", "A-Z", "Last Msg", "Distance", "Favs", "Offline rpt"];
+const ONLINE = [1, 3, 6, 12, 24, 48, 72];
+const FIRST = 300, PAGE = 200, NAMES = ["#ff8080", "#80ff80", "#9a9aff", "#ffff80", "#ff80ff", "#80ffff", "#ffa040", "#a0ffa0", "#ffb0b0", "#b0ffb0"];
+const now = () => Date.now() / 1000;
+const span = (s) => (s < 60 ? "now" : s < 3600 ? Math.floor(s / 60) + "m" : s < 86400 ? Math.floor(s / 3600) + "h" : Math.floor(s / 86400) + "d");
+const point = (gps) => { const p = String(gps || "").split(",").map(Number); return p.length === 2 && p.every(Number.isFinite) && (p[0] || p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180 ? p : null; };
+const far = (a, b) => { const r = Math.PI / 180, x = Math.sin(((b[0] - a[0]) * r) / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(((b[1] - a[1]) * r) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+const bytes = (s) => new TextEncoder().encode(s).length;
+const two = (n) => String(n).padStart(2, "0");
 
 class McTermPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this.tab = "chat"; this.boards = []; this.history = new Map(); this.colors = new Map(); this.sel = null; this.query = ""; this.find = ""; this.type = 0; this.drafts = {};
+    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), sel: null, person: null, page: null, view: 0, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true });
   }
-  set hass(h) { const first = !this._hass; this._hass = h; this.toggleAttribute("dark", !!h.themes?.darkMode); if (first) this.start(); }
+  set hass(h) { const first = !this._hass; this._hass = h; if (first) this.start(); }
   set narrow(v) { this._narrow = v; }
-  get lang() { return this._hass?.locale?.language || this._hass?.language || "en"; }
-  t(k) { return (T[(this._hass?.language || "en").slice(0, 2)] || T.en)[k]; }
   ws(type, data = {}) { return this._hass.connection.sendMessagePromise({ type: "mcterm/" + type, ...data }); }
   get board() { return this.boards.find((b) => b.entry_id === this.entry); }
   get canEdit() { const b = this.board; return b.connected && b.access >= 2 && b.admin; }
   get canWrite() { const b = this.board; return b.connected && b.access >= 1 && b.write; }
+  get why() { const b = this.board; return !b.connected ? "The device is not connected" : !b.admin ? "Only for administrators" : "Needs HA Access = Full on the device (Mgmt > UI)"; }
 
   // --- dashboard card ---
-  setConfig(c) { this.config = c; this.setAttribute("card", ""); this.style.height = (Number(c.height) || 600) + "px"; if (TABS[c.view]) this.tab = c.view; if (this.head) this.load(); }
+  setConfig(c) { this.config = c; this.setAttribute("card", ""); this.style.height = (Number(c.height) || 600) + "px"; const v = VIEWS[c.view] || c.view; if (TABS[v]) this.tab = v; if (c.view === "sensors") this.page = "sensors"; if (this.app) this.load(); }
   getCardSize() { return Math.ceil((Number(this.config?.height) || 600) / 50); }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
   static getStubConfig() { return {}; }
   static getConfigForm() {
     return { schema: [{ name: "device", selector: { device: { integration: "mcterm" } } },
-      { name: "view", selector: { select: { mode: "dropdown", options: Object.keys(TABS).map((k) => ({ value: k, label: T.en[TAB_NAME[k] || k] })) } } },
+      { name: "view", selector: { select: { mode: "dropdown", options: [...Object.entries(TABS).map(([value, t]) => ({ value, label: t[0] })), { value: "sensors", label: "Sensors" }] } } },
       { name: "height", selector: { number: { min: 300, max: 1500, step: 10, mode: "box", unit_of_measurement: "px" } } }] };
   }
 
   async start() {
-    this.head = el("header"); this.err = el("div", { className: "err", hidden: true, onclick: () => (this.err.hidden = true) }); this.main = el("main");
-    this.shadowRoot.append(el("link", { rel: "stylesheet", href: "/mcterm_static/leaflet.css" }), el("style", { textContent: CSS }), el("div", { className: "app" }, this.head, this.err, this.main));
+    this.bar = div("sb"); this.off = div("off"); this.main = el("main"); this.foot = div("tb");
+    this.app = div("app", this.bar, this.off, this.main, this.foot);
+    this.shadowRoot.append(el("link", { rel: "stylesheet", href: "/mcterm_static/leaflet.css" }), el("style", { textContent: CSS }), this.app);
     // Reading on a wall display is not reading: messages are marked as read only after somebody used the page.
     this.shadowRoot.addEventListener("pointerdown", () => { if (!this.touched) { this.touched = true; this.markRead(); } });
     await this.load();
   }
-  connectedCallback() { if (this._hass && this.head && !this.unsub) this.load(); }
-  disconnectedCallback() { this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
+  connectedCallback() { if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); }
+  disconnectedCallback() { clearInterval(this.clock); this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
   async load() {
     const gen = (this.gen = (this.gen || 0) + 1);
     try {
-      this.boards = await this.ws("boards");
+      [this.boards, this.pages] = await Promise.all([this.ws("boards"), this.ws("pages")]);
       const want = this.config?.device ? (b) => b.device_id === this.config.device : (b) => b.entry_id === localStorage.mctermBoard;
       if (!this.board) this.entry = (this.boards.find(want) || (this.config?.device ? null : this.boards[0]))?.entry_id;
       this.unsub?.(); this.unsub = null;
@@ -231,427 +143,462 @@ class McTermPanel extends HTMLElement {
         const unsub = await this._hass.connection.subscribeMessage((e) => this.event(e), { type: "mcterm/subscribe", entry_id: this.entry });
         if (gen !== this.gen) return unsub();
         this.unsub = unsub;
-        const rows = await this.ws("messages", { entry_id: this.entry });
+        const [rows, known] = await Promise.all([this.ws("messages", { entry_id: this.entry }), this.ws("known", { entry_id: this.entry })]);
         if (gen !== this.gen) return;
+        this.known = new Map(known.map((c) => [c.pubKey, c]));
         this.history = new Map(rows.map((m) => [m.id, m])); this.learn(rows, true);
-        if (!this.sel && this.offsetWidth > 760) {
-          const last = [...this.conversations().values()].sort((a, b) => b.last.when - a.last.when)[0];
-          if (last) this.choose(last);
-        }
       }
-    } catch (e) { this.fail(e); }
+    } catch (e) { this.note(e, true); }
     this.render();
   }
-  fail(e) { this.err.textContent = e?.message || String(e); this.err.hidden = false; }
-  async act(type, data) { try { await this.ws(type, { entry_id: this.entry, ...data }); this.err.hidden = true; return true; } catch (e) { this.fail(e); return false; } }
-  learn(rows, fresh) { if (fresh) this.colors = new Map(); for (const m of rows) if (m.color != null) this.colors.set(m.sender, m.color); }
+  note(text, bad) {
+    this.toast?.remove(); clearTimeout(this.toastT);
+    this.toast = el("div", { className: "nt" + (bad ? " bad" : ""), role: "status", textContent: text?.message || String(text), onclick: () => this.toast.remove() });
+    this.app.append(this.toast); this.toastT = setTimeout(() => this.toast.remove(), bad ? 9000 : 2500);
+  }
+  async act(type, data, done) { try { await this.ws(type, { entry_id: this.entry, ...data }); if (done) this.note(done); return true; } catch (e) { this.note(e, true); return false; } }
+  dialog(title, ...kids) {
+    const box = div("ov", div("dlg", el("h2", { textContent: title }), ...kids));
+    box.onclick = (e) => { if (e.target === box) box.remove(); }; box.onkeydown = (e) => { if (e.key === "Escape") box.remove(); };
+    this.app.append(box); return box;
+  }
+  confirm(title, text, yes, run) {
+    const box = this.dialog(title, el("p", { textContent: text }), div("row", btn("Cancel", () => box.remove()), btn(yes, () => { box.remove(); run(); }, "r")));
+    box.querySelector(".r").focus();
+  }
 
   event(e) {
+    const b = this.board;
+    if (!b) return;
     if (e.type === "messages") {
       for (const m of e.messages) this.history.set(m.id, m);
-      this.learn(e.messages);
-      if (this.tab === "chat") { this.renderList(); if (this.sel && e.messages.some((m) => this.of(m))) this.renderMsgs(); }
-      return;
+      this.learn(e.messages); this.renderFoot();
+      if (this.tab === "msgs") this.sel ? e.messages.some((m) => this.of(m)) && this.renderMsgs() : this.renderMain();
+    } else if (e.type === "deleted") {
+      for (const id of e.ids) this.history.delete(id);
+      this.learn(this.history.values(), true); this.renderFoot();
+      if (this.tab === "msgs") this.sel ? this.renderMsgs() : this.renderMain();
+    } else if (e.type === "known" || e.type === "forgotten") {
+      for (const c of e.rows || []) this.known.set(c.pubKey, c);
+      for (const k of e.keys || []) this.known.delete(k);
+      this.soon();
+    } else {
+      const old = { ...b }, { status, ...rest } = e.board; Object.assign(b, rest); if (status && b.settings) b.settings.status = status;
+      const what = new Set(e.what), big = ["connected", "access", "write", "admin"].some((k) => old[k] !== b[k]);
+      this.renderBar();
+      if (big) return this.render();
+      if (what.has("contacts")) this.soon();
+      if (this.tab === "msgs" && what.has("channels") && !this.sel) this.renderMain();
+      if (this.tab === "msgs" && what.has("channels") && this.sel) this.renderTop();
+      if (this.tab === "mgmt" && this.page) this.refreshPage(what);
     }
-    if (e.type === "deleted") { for (const id of e.ids) this.history.delete(id); this.learn(this.history.values(), true); if (this.tab === "chat") { this.renderList(); this.renderMsgs(); } return; }
-    const old = this.board;
-    if (!old) return;
-    if (e.type === "status") { Object.assign(old, e, { type: undefined }); this.renderHead(); if (this.tab === "sensors") this.fillSensors(); return; }
-    this.boards[this.boards.indexOf(old)] = e.board;
-    const structural = ["connected", "access", "write", "admin"].some((k) => old[k] !== e.board[k]);
-    this.renderHead();
-    if (this.tab === "chat") {
-      this.renderList(); if (structural) this.renderChat(); else if (e.what.includes("channels")) this.renderTitle();
-    }
-    else if (this.tab === "contacts" && (structural || e.what.includes("contacts"))) this.fill?.();
-    else if (this.tab === "sensors") this.fillSensors();
-    else if (this.tab === "map" && e.what.includes("contacts")) this.markers();
-    else if (this.tab === "settings" && (structural || e.what.includes("settings") || e.what.includes("channels")) && !this.shadowRoot.activeElement?.closest?.(".set")) this.renderSettings();
+  }
+  soon() {  // a busy mesh: draw at most once a second
+    this.later ??= setTimeout(() => { this.later = null; if (this.tab === "contacts" && !this.person) this.fill?.(); else if (this.tab === "map") this.markers(); }, 1000);
+  }
+  learn(rows, fresh) { if (fresh) this.colors = new Map(); for (const m of rows) if (m.color != null) this.colors.set(m.sender, m.color); }
+  // The colour Home Assistant remembers for a writer; everybody else gets one from the name.
+  tint(name) {
+    const c = this.colors.get(name);
+    if (c != null) return `hsl(${(c * 105) % 360} 95% ${((c * 105) % 360) / 15 % 2 ? 78 : 70}%)`;
+    return NAMES[[...String(name || "")].reduce((a, x) => (a * 31 + x.codePointAt(0)) >>> 0, 0) % NAMES.length];
   }
 
-  render() { if (ADMIN.includes(this.tab) && this.board && !this.board.admin) this.tab = "chat"; this.renderHead(); this.renderMain(); }
-  renderHead() {
+  render() { this.setAttribute("tab", this.tab); this.renderBar(); this.renderFoot(); this.renderMain(); }
+  go(tab) { this.leave(() => { if (tab === this.tab) { this.sel = this.person = this.page = null; } this.tab = tab; this.render(); }); }
+  leave(run) { this.dirty.size ? this.confirm("Unsaved changes", "Leave this page without saving?", "Leave", () => { this.dirty.clear(); run(); }) : run(); }
+  stamp(sec, full) {
+    const b = this.board, d = new Date(sec * 1000), [y, m, t] = [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())], h = d.getHours();
+    const clock = (b.clock12 ? h % 12 || 12 : two(h)) + ":" + two(d.getMinutes()) + (b.clock12 ? (h < 12 ? " AM" : " PM") : "");
+    if (full === "clock") return clock;
+    return (b.date_order == 2 ? `${t}.${m}.${y}` : b.date_order == 3 ? `${m}/${t}/${y}` : `${y}-${m}-${t}`) + " " + clock;
+  }
+  renderBar() {
     const b = this.board;
-    const menu = ibtn("menu", this.t("menu"), () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })), "menu");
-    if (!b) return this.head.replaceChildren(menu, el("div", { className: "dev" }, el("span", { className: "logo" }, ic("radio-handheld")), el("b", { textContent: "MC-Term" })));
-    const fixed = !!this.config?.device || this.boards.length < 2;
-    const pick = el("select", { disabled: fixed, ariaLabel: this.t("device"), onchange: (e) => { localStorage.mctermBoard = this.entry = e.target.value; this.sel = null; this.load(); } },
-      ...this.boards.map((x) => el("option", { value: x.entry_id, textContent: x.name, selected: x.entry_id === this.entry })));
-    const tabs = Object.keys(TABS).filter((k) => !ADMIN.includes(k) || b.admin).map((k) =>
-      el("button", { type: "button", className: this.tab === k ? "on" : "", onclick: () => { this.tab = k; this.render(); } }, ic(TABS[k]), el("span", { textContent: this.t(TAB_NAME[k] || k) })));
-    this.head.replaceChildren(menu,
-      el("div", { className: "dev" }, el("span", { className: "logo" }, ic("radio-handheld")), el("div", { style: "min-width:0" }, pick,
-        el("div", { className: "state" }, el("span", { className: "dot" + (b.connected ? " on" : "") }), this.t(b.connected ? "online" : "offline")))),
-      el("nav", {}, ...tabs),
-      el("div", { className: "info" }, b.version ? el("span", { className: "pill ver", textContent: b.version }) : null,
-        b.connected && b.battery != null ? el("span", { className: "pill" }, ic(batt(b.battery)), b.battery + " %") : null));
+    const logo = el("img", { src: "/mcterm_static_icon.png", alt: "Menu", title: "Home Assistant menu", style: "cursor:pointer", onclick: () => this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })) });
+    if (!b) { this.off.hidden = true; return this.bar.replaceChildren(div("side", logo), el("span", { className: "tt", textContent: "MC-Term" }), div("side")); }
+    const fixed = !!this.config?.device || this.boards.length < 2, sig = this.boards.map((x) => x.entry_id + x.name).join() + this.entry + fixed;
+    if (this.pickSig !== sig) {
+      this.pickSig = sig;
+      this.pick = el("select", { disabled: fixed, ariaLabel: "Device", onchange: (e) => { const to = e.target.value; this.leave(() => { localStorage.mctermBoard = this.entry = to; this.sel = this.person = null; this.load(); }); } },
+        ...this.boards.map((x) => el("option", { value: x.entry_id, textContent: x.name, selected: x.entry_id === this.entry })));
+    }
+    const bat = b.connected && b.battery != null ? div("bat", el("i", {}, el("b", { style: `width:${b.battery}%;background:${b.battery < 20 ? "#ff6060" : "#4ade80"}` })), b.battery + "%", el("span", { className: "vlt", textContent: b.volts ? (b.volts / 1000).toFixed(1) + "V" : "" })) : null;
+    const left = div("side", logo, el("span", { className: "led" + (b.connected ? " on" : "") }), this.pick), mid = el("span", { className: "tt", textContent: TABS[this.tab][1] });
+    if (this.shadowRoot.activeElement !== this.pick) this.bar.replaceChildren(left, mid, div("side r", el("span", { textContent: this.stamp(now(), "clock") }), el("span", { className: "pill" + (b.connected ? " on" : ""), textContent: b.connected ? "OK" : "OFFLINE" }), bat));
+    this.off.hidden = b.connected;
+    this.off.textContent = "Device offline" + (b.seen_at ? " since " + this.stamp(b.seen_at) : "") + ". Everything stored in Home Assistant stays readable; sending and changing work again once it is back." + (b.admin && b.error ? " (" + b.error + ")" : "");
+  }
+  renderFoot() {
+    const unread = this.board ? [...this.history.values()].filter((m) => m.unread).length : 0;
+    this.foot.hidden = !this.board;
+    this.foot.replaceChildren(...Object.entries(TABS).map(([k, t]) => el("button", { type: "button", className: this.tab === k ? "on" : "", onclick: () => this.go(k) }, icon(t[2]), el("span", {}, t[0], k === "msgs" && unread ? el("em", { textContent: unread > 99 ? "99+" : unread }) : null))));
   }
   renderMain() {
-    this.lmap?.remove(); this.lmap = null; this.fill = null; this.main.className = "";
-    if (!this.board) return this.main.replaceChildren(el("div", { className: "hint" }, ic("radio-handheld"), this.t(this._hass.user?.is_admin ? "none" : "noshare")));
-    if (this.tab === "chat") {
-      this.rows = el("div", { className: "scroll" }); this.chat = el("div", { className: "chat" });
-      this.allRead = ibtn("check-all", this.t("read"), () => this.act("read", { kind: "all" }));
-      const find = el("input", { placeholder: this.t("search"), ariaLabel: this.t("search"), value: this.find, oninput: () => { this.find = find.value; this.renderList(); } });
-      this.main.replaceChildren(el("div", { className: "list" }, el("div", { className: "find" }, el("label", { className: "field" }, ic("magnify"), find), this.allRead), this.rows), this.chat);
-      this.renderList(); this.renderChat();
-    } else if (this.tab === "contacts") this.renderContacts();
+    this.lmap?.remove(); this.lmap = null; this.fill = null; this.sens = null;
+    if (!this.board) return this.main.replaceChildren(div("emp", this._hass.user?.is_admin ? "No MC-Term device yet. Add it under Settings > Devices & services." : "No MC-Term device is shared with you. An administrator can change that: Mgmt > Home Assistant."));
+    if (this.tab === "contacts") this.person ? this.renderPerson() : this.renderContacts();
+    else if (this.tab === "msgs") this.sel ? this.renderChat() : this.renderList();
     else if (this.tab === "map") this.renderMap();
-    else if (this.tab === "sensors") this.renderSensors();
-    else if (this.tab === "webui") this.renderWebUi();
-    else this.renderSettings();
+    else this.page ? this.renderPage() : this.renderMgmt();
   }
 
-  // --- the web interface of the device itself, handed on by Home Assistant ---
-  async renderWebUi() {
-    const id = this.entry, key = "mctermWebUi-" + id;
-    this.main.className = "web";
-    this.main.replaceChildren(el("div", { className: "hint" }, ic("monitor-dashboard"), this.t("loading")));
-    let got;
-    try { got = await this.ws("webui", { entry_id: id }); } catch (e) { return this.fail(e); }
-    if (this.tab !== "webui" || this.entry !== id) return;
-    const frame = el("iframe", { title: "WebUI", allow: "clipboard-write; fullscreen" });
-    frame.setAttribute("sandbox", got.sandbox);
-    frame.name = localStorage[key] || "";
-    frame.src = got.url;
-    const keep = (e) => {
-      if (!frame.isConnected) return window.removeEventListener("message", keep);
-      if (e.source !== frame.contentWindow || e.data?.mcterm !== "storage") return;
-      try { localStorage[key] = JSON.stringify(e.data.data); } catch (_) { /* storage of the browser is full */ }
-    };
-    window.addEventListener("message", keep);
-    this.main.replaceChildren(frame);
+  // --- contacts: those of the device and the ones Home Assistant keeps by itself ---
+  contacts() {
+    const own = this.board.contacts.map((c) => { const k = this.known.get(c.pubKey.toLowerCase()); return { ...c, pubKey: c.pubKey, on: true, heardHops: k?.hops, first: k?.first, seen: Math.max(c.lastmod || 0, k?.seen || 0) }; });
+    const keys = new Set(own.map((c) => c.pubKey.toLowerCase()));
+    return [...own, ...[...this.known.values()].filter((c) => !keys.has(c.pubKey)).map((c) => ({ ...c, heardHops: c.hops, hops: null }))];
   }
-
-  // --- names and colours ---
-  avatar(name, tag = "span", props = {}) {
-    const c = this.colors.get(name);
-    return el(tag, { className: "av" + (c != null ? " c" : ""), style: c != null ? tone(c) : "", textContent: initials(name), ...props });
+  nameOf(c) { return c.name || c.pubKey.slice(0, 12); }
+  short(c) { return c.pubKey.slice(0, 2 * Math.min(3, c.path && c.hops > 0 ? (c.hops >> 6) + 1 : this.board.id_bytes)).toUpperCase(); }
+  via(c) {
+    const n = c.hops == null ? -1 : +c.hops;
+    if (n >= 0 && n < 255) return n & 63 ? badge("H", (n & 63) + "H", "Known path with " + (n & 63) + " hops") : badge("D", "D", "Direct");
+    return c.heardHops === 0 || (+c.advHops & 63) === 0 && c.advHops != null && +c.advHops >= 0 ? badge("D", "D", "Heard directly") : badge("F", "F", c.heardHops ? "Flood, last heard over " + c.heardHops + " hops" : "Flood");
   }
-  text(m) {
-    const plain = m.text.replace(/\s/g, "");
-    const big = /\p{Extended_Pictographic}/u.test(plain) && [...plain].length <= 8 && !/[\p{L}\p{N}\p{P}]/u.test(plain);
-    const box = el("div", { className: "txt" + (big ? " big" : "") });
-    let at = 0;
-    for (const hit of m.text.matchAll(/@\[([^\]]+)\]|https?:\/\/[^\s<>"]+/g)) {
-      box.append(m.text.slice(at, hit.index)); at = hit.index + hit[0].length;
-      const c = this.colors.get(hit[1]);
-      box.append(hit[1] ? el("span", { className: "at" + (c != null ? " c" : ""), style: c != null ? tone(c) : "", textContent: "@" + hit[1] })
-        : el("a", { href: hit[0], target: "_blank", rel: "noopener noreferrer", textContent: hit[0] }));
-    }
-    box.append(m.text.slice(at));
-    return box;
+  badges(c) {
+    const age = c.seen > 1577836800 ? Math.max(0, now() - c.seen) : null, fixed = c.type === 2 || c.type === 3, on = age != null && age <= ONLINE[this.board.online_idx] * 3600;
+    return [c.on ? null : badge("ha", "HA", "Only in Home Assistant, not in the list of the device"), age == null ? null : badge("ag" + (fixed ? (on ? " on" : " no2") : ""), span(age), "Last heard " + this.stamp(c.seen)),
+      this.via(c), point(c.gps) ? badge("gp", "GPS") : null, +c.favorite ? badge("fv", "FAV") : null, badge("t" + c.type, TYPE[c.type] || "?")];
   }
-  day(d) {
-    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
-    return days === 0 ? this.t("today") : days === 1 ? this.t("yesterday") : d.toLocaleDateString(this.lang, { weekday: "long", day: "numeric", month: "long" });
-  }
-  time(d) {
-    const f = this._hass.locale?.time_format;
-    return d.toLocaleTimeString(this.lang, { hour: "2-digit", minute: "2-digit", ...(f === "24" ? { hourCycle: "h23" } : f === "12" ? { hour12: true } : {}) });
-  }
-
-  // --- chat ---
-  of(m) { return this.sel && m.kind === this.sel.kind && m.key === this.sel.key; }
-  conversations() {
-    const by = new Map();
-    for (const m of this.history.values()) {
-      const id = m.kind + "|" + m.key, c = by.get(id) || { kind: m.kind, key: m.key, title: m.title, unread: 0, last: m };
-      c.unread += m.unread ? 1 : 0; if (m.when >= c.last.when) { c.last = m; c.title = m.title; } by.set(id, c);
-    }
-    return by;
-  }
-  renderList() {
-    const by = this.conversations(), b = this.board, q = this.find.trim().toLowerCase(), today = new Date().toDateString();
-    const row = (c) => {
-      const m = c.last, d = m && new Date(m.when * 1000), dm = c.kind === "dm";
-      return el("button", { type: "button", className: "row" + (this.sel?.kind === c.kind && this.sel?.key === c.key ? " on" : "") + (c.unread ? " new" : ""), onclick: () => this.open(c) },
-        dm ? this.avatar(c.title) : el("span", { className: "av sq" }, ic(c.private ? "lock" : c.title === "Public" ? "earth" : "pound")),
-        el("span", { className: "n" }, el("b", { textContent: dm ? c.title : c.title.replace(/^#/, "") }),
-          el("small", { textContent: m ? (m.out ? this.t("you") + ": " : dm ? "" : m.sender ? m.sender + ": " : "") + m.text.replace(/@\[([^\]]+)\]/g, "@$1") : this.t("empty") })),
-        el("span", { className: "r" }, m ? el("small", { textContent: d.toDateString() === today ? this.time(d) : d.toLocaleDateString(this.lang, { day: "numeric", month: "numeric" }) }) : null,
-          c.unread ? el("span", { className: "badge", textContent: c.unread }) : null));
-    };
-    const names = new Set(b.channels.map((c) => c.name)), hit = (c) => !q || c.title.toLowerCase().includes(q);
-    const chans = [...b.channels.map((c) => ({ unread: 0, ...by.get("channel|" + c.name), kind: "channel", key: c.name, title: c.name, private: c.private })),
-      ...[...by.values()].filter((c) => c.kind === "channel" && !names.has(c.key))].filter(hit);
-    const dms = [...by.values()].filter((c) => c.kind === "dm").sort((x, y) => y.last.when - x.last.when);
-    if (this.sel?.kind === "dm" && !dms.some((c) => c.key === this.sel.key)) dms.unshift({ ...this.sel, unread: 0 });
-    const people = dms.filter(hit), top = this.rows.scrollTop;
-    this.allRead.hidden = !(this.canWrite && [...by.values()].some((c) => c.unread));
-    this.rows.replaceChildren(...(chans.length || !q ? [el("div", { className: "sec plus" }, this.t("channels"), this.canEdit ? ibtn("plus", this.t("addch"), () => this.addChannel()) : null), ...chans.map(row)] : []),
-      ...(people.length ? [el("div", { className: "sec", textContent: this.t("direct") }), ...people.map(row)] : []),
-      ...(chans.length + people.length ? [] : [el("div", { className: "hint", textContent: this.t("nothing") })]));
-    this.rows.scrollTop = top;
-  }
-  choose(c) {
-    this.sel = { kind: c.kind, key: c.key, title: c.title }; this.limit = PAGE;
-    this.mark = [...this.history.values()].filter((m) => this.of(m) && m.unread).sort((a, b) => a.when - b.when)[0]?.id;
-  }
-  open(c) { this.touched = true; this.choose(c); this.renderList(); this.renderChat(); }
-  renderChat() {
-    this.main.classList.toggle("open", !!this.sel);
-    if (!this.sel) { this.msgs = null; return this.chat.replaceChildren(el("div", { className: "hint" }, ic("message-text-outline"), this.t("pick"))); }
-    const b = this.board, id = this.sel.kind + this.sel.key, ok = this.canWrite, dm = this.sel.kind === "dm";
-    const input = (this.input = el("textarea", { rows: 1, placeholder: this.t(ok ? "write" : !b.connected ? "offline" : !b.write ? "readonly" : "noaccess"), ariaLabel: this.t("write"), disabled: !ok, value: this.drafts[id] || "",
-      oninput: () => { this.drafts[id] = input.value; size(); },
-      onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } } }));
-    const left = el("span", { className: "cnt" }), send = el("button", { className: "send", title: this.t("send"), ariaLabel: this.t("send") }, ic("send"));
-    const clean = () => input.value.replace(/\s*\n\s*/g, " ").trim();
-    const size = (this.resize = () => {
-      const n = new TextEncoder().encode(clean()).length;
-      left.textContent = n ? n + "/" + b.max_text : ""; left.classList.toggle("over", n > b.max_text); send.disabled = !ok || !n || n > b.max_text;
-      input.style.height = "44px"; if (input.scrollHeight > 46) input.style.height = Math.min(120, input.scrollHeight) + "px";
-    });
-    const form = el("form", { onsubmit: async (e) => {
-      e.preventDefault(); if (send.disabled) return; send.disabled = true;
-      if (await this.act("send", { kind: this.sel.kind, key: this.sel.key, text: clean() })) { input.value = ""; delete this.drafts[id]; this.mark = null; }
-      size(); input.focus();
-    } }, el("div", { className: "comp" }, input, left), send);
-    this.msgs = el("div", { className: "msgs", onscroll: () => (this.down.hidden = this.atEnd(200)) });
-    this.down = el("button", { type: "button", className: "down", hidden: true, title: this.t("newest"), ariaLabel: this.t("newest"), onclick: () => this.msgs.scrollTo({ top: this.msgs.scrollHeight, behavior: "smooth" }) }, ic("chevron-down"));
-    this.top = el("div", { className: "title" }); this.renderTitle();
-    this.chat.replaceChildren(this.top, this.msgs, this.down, form);
-    size(); this.renderMsgs(true);
-  }
-  scopeText(c) { return c.unscoped ? this.t("unscoped") : c.scope ? this.t("region") + ": " + c.scope : c.active ? this.t("region") + ": " + c.active + " (" + this.t("defreg") + ")" : ""; }
-  renderTitle() {
-    if (!this.sel || !this.top) return;
-    const dm = this.sel.kind === "dm", chan = dm ? null : this.board.channels.find((c) => c.name === this.sel.key), scope = chan && this.scopeText(chan);
-    this.top.replaceChildren(ibtn("arrow-left", this.t("back"), () => { this.sel = null; this.renderList(); this.renderChat(); }, "back"),
-      dm ? this.avatar(this.sel.title) : el("span", { className: "av sq" }, ic(chan?.private ? "lock" : this.sel.key === "Public" ? "earth" : "pound")),
-      el("div", {}, el("b", { textContent: dm ? this.sel.title : this.sel.title.replace(/^#/, "") }), scope ? el("small", { textContent: scope }) : null),
-      ...(chan && this.canEdit ? [ibtn("tune-variant", this.t("manage"), () => this.editChannel(chan), "end")] : []));
-  }
-  // --- channels and regions ---
-  dialog(title, ...kids) {
-    const box = el("dialog", { onclose: () => box.remove(), onclick: (e) => { if (e.target === box) box.close(); } }, el("div", { className: "dlg" }, el("h2", { textContent: title }), ...kids));
-    this.shadowRoot.append(box); box.showModal(); return box;
-  }
-  options(list, value, on) { return el("select", { onchange: (e) => on?.(e.target.value) }, ...list.map(([v, text]) => el("option", { value: v, textContent: text, selected: v === value }))); }
-  scopes() {
-    const b = this.board, d = b.default_scope;
-    return [["none", this.t("defreg") + " (" + (d || this.t("noreg")) + ")"], ...b.regions.map((r) => [r, r]), ...(d ? [["unscoped", this.t("unscoped")]] : [])];
-  }
-  // One request from a dialog: its error stays in the dialog, where it can be corrected.
-  async ask(box, data, buttons) {
-    const note = box.querySelector(".bad2"); note.textContent = ""; buttons.forEach((x) => (x.disabled = true));
-    try { return (await this.ws("channel", { entry_id: this.entry, ...data })) || true; } catch (e) { note.textContent = e?.message || String(e); return false; } finally { buttons.forEach((x) => (x.disabled = false)); }
-  }
-  addChannel() {
-    let priv = false;
-    const name = el("input", { maxLength: 31, autocomplete: "off", spellcheck: false }), key = el("input", { autocomplete: "off", spellcheck: false, maxLength: 64 });
-    const keyRow = el("label", {}, this.t("key"), key), hint = el("p"), scope = this.options(this.scopes(), "none");
-    const kinds = [["kindtag", false], ["kindpriv", true]].map(([k, v]) => el("button", { type: "button", textContent: this.t(k), onclick: () => { priv = v; paint(); } }));
-    const go = el("button", { type: "button", className: "btn", textContent: this.t("add"), onclick: async () => {
-      const raw = name.value.trim(), full = priv ? raw : "#" + raw.replace(/^#+/, "").toLowerCase();
-      if (!full.replace("#", "")) return name.focus();
-      const got = await this.ask(box, { action: "add", name: full, key: priv ? key.value.trim() : "", scope: scope.value === "none" ? "" : scope.value }, [go]);
-      if (got) { box.close(); this.open({ kind: "channel", key: got, title: got }); }
-    } });
-    const paint = () => { kinds.forEach((x, i) => x.classList.toggle("on", !!i === priv)); keyRow.hidden = !priv; hint.textContent = this.t(priv ? "privHint" : "tagHint"); name.placeholder = priv ? "" : "#"; };
-    const enter = (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); go.click(); } };
-    name.onkeydown = key.onkeydown = enter;
-    const box = this.dialog(this.t("addch"), el("div", { className: "seg" }, ...kinds), el("label", {}, this.t("chname"), name), keyRow, hint, el("label", {}, this.t("region"), scope), el("p", { className: "bad2" }),
-      el("div", { className: "acts" }, this.board.channels.some((c) => c.name === "Public") ? null : el("button", { type: "button", className: "btn sec2 left", textContent: this.t("restore"), onclick: async (e) => { if (await this.ask(box, { action: "add", name: "Public" }, [e.target])) box.close(); } }),
-        el("button", { type: "button", className: "btn sec2", textContent: this.t("cancel"), onclick: () => box.close() }), go));
-    paint(); name.focus();
-  }
-  editChannel(chan) {
-    const scope = this.options(this.scopes(), chan.unscoped ? "unscoped" : chan.scope || "none", async (v) => { if (!(await this.ask(box, { action: "scope", name: chan.name, scope: v }, [scope]))) scope.value = chan.unscoped ? "unscoped" : chan.scope || "none"; });
-    const del = el("button", { type: "button", className: "btn bad left", textContent: this.t("del"), onclick: () => {
-      const yes = el("button", { type: "button", className: "btn bad", textContent: this.t("del"), onclick: async () => {
-        if (await this.ask(sure, { action: "delete", name: chan.name }, [yes])) { sure.close(); if (this.sel?.key === chan.name) { this.sel = null; this.renderList(); this.renderChat(); } }
-      } });
-      box.close();
-      const sure = this.dialog(this.t("del"), el("div", { textContent: this.t("delask").replace("{n}", chan.name) }), el("p", { className: "bad2" }), el("div", { className: "acts" }, el("button", { type: "button", className: "btn sec2", textContent: this.t("cancel"), onclick: () => sure.close() }), yes));
-    } });
-    const box = this.dialog(chan.name, el("label", {}, this.t("region"), scope), el("p", { textContent: this.t("regionHint") }), el("p", { className: "bad2" }),
-      el("div", { className: "acts" }, del, el("button", { type: "button", className: "btn", textContent: this.t("close"), onclick: () => box.close() })));
-  }
-  atEnd(slack) { const x = this.msgs; return x.scrollHeight - x.scrollTop - x.clientHeight < slack; }
-  mention(name) {
-    if (!this.canWrite) return;
-    this.input.value = `@[${name}] ` + this.input.value.replace(/^@\[[^\]]*\] ?/, ""); this.input.oninput(); this.input.focus();
-  }
-  renderMsgs(jump) {
-    if (!this.sel || !this.msgs) return;
-    const box = this.msgs, end = jump || this.atEnd(60), top = box.scrollTop;
-    const all = [...this.history.values()].filter((m) => this.of(m)).sort((a, b) => a.when - b.when), rows = all.slice(-(this.limit || PAGE));
-    const state = { Delivered: ["check-all", "delivered"], Pending: ["clock-outline", "pending"], "Not delivered": ["alert-circle-outline", "failed"] };
-    const dm = this.sel.kind === "dm", out = [], self = `@[${this.board.name}]`;
-    const same = (a, b) => a && b && a.out === b.out && a.sender === b.sender && Math.abs(b.when - a.when) < 300 && new Date(a.when * 1000).toDateString() === new Date(b.when * 1000).toDateString();
-    if (all.length > rows.length) out.push(el("button", { type: "button", className: "day", textContent: this.t("older"), onclick: () => { const h = box.scrollHeight; this.limit += PAGE; this.renderMsgs(); box.scrollTop = box.scrollHeight - h; } }));
-    rows.forEach((m, i) => {
-      const d = new Date(m.when * 1000), prev = rows[i - 1];
-      if (!prev || new Date(prev.when * 1000).toDateString() !== d.toDateString()) out.push(el("div", { className: "day", textContent: this.day(d) }));
-      if (m.id === this.mark) out.push(el("div", { className: "fresh", textContent: this.t("unread") }));
-      const cont = same(prev, m) && m.id !== this.mark, last = !same(m, rows[i + 1]), color = m.out ? null : this.colors.get(m.sender);
-      const s = m.out && state[m.delivery], hops = !m.out && m.hops != null && m.hops >= 0 ? (m.hops ? m.hops + " " + this.t(m.hops === 1 ? "hop" : "hops") : this.t("direct1")) : "";
-      const meta = el("div", { className: "meta", title: d.toLocaleString(this.lang) }, this.time(d) + (hops ? " · " + hops : ""), s ? el("span", { title: this.t(s[1]) }, ic(s[0])) : null, s && s[1] === "failed" ? this.t("failed") : null);
-      out.push(el("div", { className: "m" + (m.out ? " out" : "") + (cont ? " cont" : "") + (last ? " last" : "") + (color != null ? " c" : "") + (!m.out && m.text.includes(self) ? " me" : ""), style: color != null ? tone(color) : "" },
-        m.out || dm ? null : last ? this.avatar(m.sender || "?", "button", { type: "button", title: this.t("reply") + ": " + m.sender, onclick: () => this.mention(m.sender) }) : el("span", { className: "gap" }),
-        el("div", { className: "bub" }, !m.out && !dm && !cont && m.sender ? el("div", { className: "who", textContent: m.sender }) : null, this.text(m), meta),
-        !m.out && !dm && m.sender && this.canWrite ? ibtn("reply", this.t("reply"), () => this.mention(m.sender), "rep") : null));
-    });
-    box.replaceChildren(...(rows.length ? out : [el("div", { className: "hint" }, ic("message-text-outline"), this.t("empty"))]));
-    box.scrollTop = end ? box.scrollHeight : top;
-    if (end && jump) requestAnimationFrame(() => (box.scrollTop = box.scrollHeight));
-    this.down.hidden = this.atEnd(200);
-    this.markRead();
-  }
-  markRead() {
-    if (this.touched && this.tab === "chat" && this.sel && this.canWrite && document.visibilityState === "visible" && [...this.history.values()].some((m) => m.unread && this.of(m)))
-      this.act("read", { kind: this.sel.kind, key: this.sel.key });
-  }
-
-  // --- contacts ---
   renderContacts() {
-    const list = el("div", { className: "grid" }), rest = el("div", { className: "hint" }), chips = el("div", { className: "bar" });
-    const find = el("input", { placeholder: this.t("search"), ariaLabel: this.t("search"), value: this.query, oninput: () => { this.query = find.value; this.fill(); } });
-    const rtf = new Intl.RelativeTimeFormat(this.lang, { numeric: "auto" });
-    const ago = (s) => { const d = s - Date.now() / 1000, a = Math.abs(d); return a < 3600 ? rtf.format(Math.round(d / 60), "minute") : a < 86400 ? rtf.format(Math.round(d / 3600), "hour") : rtf.format(Math.round(d / 86400), "day"); };
-    const buttons = [0, 1, 2, 3, 4].map((n) => el("button", { type: "button", className: "chip", textContent: this.t(TYPE[n] || "all"), onclick: () => { this.type = n; this.fill(); } }));
+    const views = ["Contacts", "On the device", "Only in Home Assistant"], logged = this.board.log.log_contacts;
+    if (!logged) this.view = 0;
+    const turn = (n) => { this.view = (this.view + n + 3) % 3; this.limit = FIRST; this.renderContacts(); };
+    const head = el("span", { className: "htl" }), box = el("div", { className: "mc" });
+    const sort = btn(SORTS[this.sort], () => { this.sort = (this.sort + 1) % SORTS.length; sort.textContent = SORTS[this.sort]; this.fill(); });
+    const find = el("input", { placeholder: "Search name or key...", ariaLabel: "Search", value: this.query, oninput: () => { this.query = find.value; this.limit = FIRST; this.fill(); } });
+    const kinds = [1, 2, 3, 4].map((n) => el("button", { type: "button", className: `b sel t${n}`, textContent: TYPE[n], title: "Show only these", onclick: () => { this.kinds.has(n) ? this.kinds.delete(n) : this.kinds.add(n); this.limit = FIRST; this.fill(); } }));
     this.fill = () => {
-      buttons.forEach((x, n) => x.classList.toggle("on", n === this.type));
-      const q = this.query.trim().toLowerCase();
-      const rows = this.board.contacts.filter((c) => (!this.type || c.type === this.type) && (!q || (c.name || "").toLowerCase().includes(q) || c.pubKey.toLowerCase().startsWith(q)))
-        .sort((a, b) => (b.favorite || 0) - (a.favorite || 0) || (b.lastmod || 0) - (a.lastmod || 0));
-      list.replaceChildren(...rows.slice(0, 200).map((c) => {
-        const name = c.name || c.pubKey.slice(0, 12), chat = c.type === 1;
-        return el(chat ? "button" : "div", { className: "row", onclick: chat ? () => {
-          this.tab = "chat"; this.touched = true; this.choose({ kind: "dm", key: c.pubKey.slice(0, 16).toLowerCase(), title: name }); this.render();
-        } : null }, chat ? this.avatar(name) : el("span", { className: "av sq" }, ic(TYPE_ICON[c.type] || "help")),
-        el("span", { className: "n" }, el("b", { textContent: name }), el("small", { title: this.t("heard"), textContent: c.lastmod ? ago(c.lastmod) : c.typeText || "" })),
-        c.favorite ? el("span", { className: "star" }, ic("star")) : null);
-      }));
-      rest.hidden = rows.length > 0 && rows.length <= 200;
-      rest.textContent = rows.length ? this.t("more").replace("{n}", rows.length - 200) : this.t("nothing");
+      kinds.forEach((k, i) => k.classList.toggle("on", !this.kinds.size || this.kinds.has(i + 1)));
+      const q = this.query.trim().toLowerCase(), here = this.board.position, last = new Map();
+      if (this.sort === 2) for (const m of this.history.values()) if (m.kind === "dm") last.set(m.key, Math.max(m.when, last.get(m.key) || 0));
+      let rows = this.contacts().filter((c) => (!this.view || (this.view === 1) === !!c.on) && (!this.kinds.size || this.kinds.has(c.type)) && (!q || (c.name || "").toLowerCase().includes(q) || c.pubKey.toLowerCase().startsWith(q)));
+      const heard = (a, b) => (b.seen || 0) - (a.seen || 0), dist = (c) => { const p = point(c.gps); return here && p ? far(here, p) : 1e9; }, msg = (c) => last.get(c.pubKey.slice(0, 16).toLowerCase()) || 0;
+      if (this.sort === 5) rows = rows.filter((c) => c.type === 2 && now() - c.seen > ONLINE[this.board.online_idx] * 3600);
+      rows.sort([heard, (a, b) => this.nameOf(a).localeCompare(this.nameOf(b)), (a, b) => msg(b) - msg(a) || heard(a, b), (a, b) => dist(a) - dist(b), (a, b) => (+b.favorite || 0) - (+a.favorite || 0) || heard(a, b), heard][this.sort]);
+      head.textContent = views[this.view] + " " + rows.length;
+      const top = box.scrollTop;
+      box.replaceChildren(...rows.slice(0, this.limit).map((c) => {
+        const d = this.sort === 3 && here && point(c.gps) ? badge("gp", far(here, point(c.gps)).toFixed(1) + " km") : null;
+        return el("button", { type: "button", className: "lr", onclick: () => { this.person = c.pubKey; this.renderMain(); } }, el("span", { className: "nm", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", { className: "id", textContent: this.short(c) }), el("span", { className: "bgs" }, d, ...this.badges(c)));
+      }), rows.length > this.limit ? div("emp", btn(`Show more (${rows.length - this.limit})`, () => { this.limit += FIRST; this.fill(); })) : rows.length ? "" : div("emp", "No contacts"));
+      box.scrollTop = top;
     };
-    chips.append(el("label", { className: "field" }, ic("magnify"), find), ...buttons);
-    this.main.replaceChildren(el("div", { className: "page" }, el("div", { className: "wrap" }, chips, list, rest)));
+    this.main.replaceChildren(div("hdr", logged ? btn("◀", () => turn(-1), "", { ariaLabel: "Previous list" }) : null, head, sort, this.board.admin ? btn("+ Add", () => this.addPerson(), "", { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }) : null, logged ? btn("▶", () => turn(1), "", { ariaLabel: "Next list" }) : null),
+      div("kr", el("div", { className: "kk", textContent: "Search" }), div("kc", find), el("span", { className: "bgs" }, ...kinds)), box);
     this.fill();
   }
+  addPerson() {
+    const key = el("input", { maxLength: 64, spellcheck: false, autocomplete: "off" }), name = el("input", { maxLength: 31, autocomplete: "off" }), bad = el("p", { className: "bad" });
+    const kind = el("select", {}, ...Object.entries(TYPE).map(([v, t]) => el("option", { value: v, textContent: t })));
+    const box = this.dialog("Add contact", el("label", {}, "Public key (64 hex digits)", key), el("label", {}, "Name", name), el("label", {}, "Type", kind), bad, div("row", btn("Cancel", () => box.remove()), btn("Add", async () => {
+      try { await this.ws("contact", { entry_id: this.entry, action: "new", key: key.value, name: name.value, kind: +kind.value }); box.remove(); this.note("Contact added"); } catch (e) { bad.textContent = e.message || e; }
+    }, "p")));
+    key.focus();
+  }
+  // A contact that only Home Assistant has: the device needs it before it can encrypt messages for it.
+  toDevice(c, then) {
+    this.confirm("Add to the device", `${this.nameOf(c)} is only in Home Assistant. To exchange messages the device needs it in its own list. ${+this.value("node.autoadd_config") & 1 ? '"Overwrite oldest" is on (Mgmt > Contacts): if that list is full, its oldest contact that is not a favourite is replaced.' : "If that list is full, nothing is replaced and you get a message."}`, "Add", async () => { if (await this.act("contact", { action: "add", key: c.pubKey }, "Added to the device")) then?.(); });
+  }
+  write(c) { const open = () => { this.tab = "msgs"; this.touched = true; this.choose({ kind: "dm", key: c.pubKey.slice(0, 16).toLowerCase(), title: this.nameOf(c) }); this.render(); }; c.on ? open() : this.toDevice(c, open); }
+  renderPerson() {
+    const c = this.contacts().find((x) => x.pubKey === this.person);
+    if (!c) { this.person = null; return this.renderContacts(); }
+    const kv = (k, v) => v ? div("kr", el("div", { className: "kk", textContent: k }), div("kc", el("span", { className: "kv", textContent: v }))) : null;
+    const edit = (t, run, cls) => btn(t, run, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }), p = point(c.gps), here = this.board.position, size = c.hops > 0 ? (c.hops >> 6) + 1 : 1;
+    const hops = c.path && c.hops > 0 && c.hops < 255 ? c.path.match(new RegExp(`.{${size * 2}}`, "g"))?.slice(0, c.hops & 63).map((h) => { const hit = this.contacts().filter((x) => x.type === 2 && x.pubKey.toLowerCase().startsWith(h.toLowerCase())); return (hit.length === 1 ? this.nameOf(hit[0]) : "--") + " [" + h.toUpperCase() + "]"; }).join("  >  ") : "";
+    const done = (name, text) => this.act("action", { name, value: c.pubKey }, text).then((ok) => ok && setTimeout(() => this.person === c.pubKey && this.renderMain(), 900));
+    this.main.replaceChildren(div("hdr", btn("← Back", () => { this.person = null; this.renderMain(); }), el("span", { className: "htl", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", { className: "bgs" }, ...this.badges(c))),
+      div("mc", el("div", { className: "leg" }, c.type === 1 || c.type === 3 ? btn("Message", () => this.write(c), "p", { disabled: !c.on && !this.canEdit, title: !c.on && !this.canEdit ? this.why : "" }) : null, p ? btn("Map", () => { this.tab = "map"; this.focusOn = c.pubKey; this.render(); }) : null,
+        ...(c.on ? [edit(+c.favorite ? "Unfav" : "Fav", () => done("favorite", "Saved")), edit("Block", () => this.confirm("Block contact", `Block ${this.nameOf(c)}? The device drops its messages and removes the contact.`, "Block", () => done("block", "Blocked")), "r"), edit("Delete", () => this.confirm("Delete contact", `Delete ${this.nameOf(c)} on the device? Home Assistant keeps it in its own list.`, "Delete", () => done("contact_delete", "Deleted")), "r")]
+          : [edit("Add to device", () => this.toDevice(c), "p"), this.board.admin ? btn("Remove from Home Assistant", () => this.act("contact", { action: "forget", key: c.pubKey }, "Removed").then(() => { this.person = null; this.renderMain(); }), "r") : null])),
+      kv("Public Key", c.pubKey), kv("Last heard", c.seen > 1577836800 ? this.stamp(c.seen) : "--"), kv("First heard", c.first ? this.stamp(c.first) : ""), kv("Heard over", c.heardHops == null ? "" : c.heardHops ? c.heardHops + " hops" : "direct"),
+      kv("Path", hops || (c.on ? (c.hops === 0 ? "(direct)" : "(unknown, flood)") : "")), kv("Position", p ? p.join(", ") : ""), kv("Distance", p && here ? far(here, p).toFixed(1) + " km" : ""), kv("Stored", c.on ? "Device and Home Assistant" : "Home Assistant only")));
+  }
 
-  // --- sensors: values from the device, curves from what Home Assistant recorded ---
-  renderSensors() {
-    this.hours = this.hours || 24; this.curves = this.curves || {}; this.cards = null;
-    this.span = el("div", { className: "bar" }, ...[3, 24, 168].map((h) => el("button", { type: "button", className: "chip", textContent: this.t("h" + h), onclick: () => { this.hours = h; this.fillSensors(true); } })));
-    this.sens = el("div", { className: "wrap" }); this.main.replaceChildren(el("div", { className: "page" }, this.sens));
-    this.fillSensors(true);
+  // --- messages ---
+  of(m) { return this.sel && m.kind === this.sel.kind && m.key === this.sel.key; }
+  threads(kind) {
+    const by = new Map();
+    for (const m of this.history.values()) if (m.kind === kind) { const c = by.get(m.key) || { kind, key: m.key, title: m.title, unread: 0, count: 0, when: 0 }; c.count++; c.unread += m.unread ? 1 : 0; if (m.when >= c.when) { c.when = m.when; c.title = m.title; } by.set(m.key, c); }
+    return by;
   }
-  async loadCurves() {
-    const ids = this.board.sensors.rows.map((x) => x.entity).filter(Boolean), hours = this.hours, end = Date.now(); let start = end - hours * 36e5;
-    if (!ids.length) return;
-    this.curvesAt = end;
-    let got = {};
-    try { got = await this._hass.connection.sendMessagePromise({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }); } catch (e) { /* history is switched off: values without curves */ }
-    if (hours !== this.hours) return;
-    // less recorded than asked for (new device): the curve begins where the record does
-    const first = Math.min(...Object.values(got).map((x) => (x[0] ? x[0].lu * 1000 : end)), end - 6e4);
-    this.since = first > start + 6e5 ? first : 0;
-    start = Math.max(start, first);
-    const n = 120, step = (end - start) / n;
-    this.curves = Object.fromEntries(ids.map((id) => {
-      const sum = Array(n).fill(0), cnt = Array(n).fill(0), hold = Array(n).fill(null);
-      let last = null, at = 0;
-      const fill = (to) => { for (; at < Math.min(n, to); at++) hold[at] = last; };  // recorded are changes only: a value holds until the next
-      for (const x of got[id] || []) {
-        const i = Math.max(0, Math.min(n - 1, Math.floor((x.lu * 1000 - start) / step))), v = x.s === "" || isNaN(x.s) ? null : +x.s;
-        fill(i); if (v != null) { sum[i] += v; cnt[i]++; } last = v;
-      }
-      fill(n);
-      return [id, hold.map((v, i) => (cnt[i] ? sum[i] / cnt[i] : v))];
-    }));
-    if (this.tab === "sensors") this.fillSensors();
+  isRoom(key) { return this.board.contacts.some((c) => c.type === 3 && c.pubKey.toLowerCase().startsWith(key)); }
+  choose(c) { this.sel = { kind: c.kind, key: c.key, title: c.title }; this.shown = PAGE; this.mark = [...this.history.values()].filter((m) => this.of(m) && m.unread).sort((a, b) => a.when - b.when)[0]?.id; }
+  scopeBadge(c) { return c.unscoped ? badge("sc", "*", "No region: every repeater passes it on") : c.scope ? badge("sc", c.scope, "Region") : c.active ? badge("sc", c.active.replace(/^Def:/, ""), "Default region") : badge("tl", "--", "No region"); }
+  renderList() {
+    const turn = (n) => { this.list = (this.list + n + 3) % 3; this.renderMain(); }, name = ["Msgs", "DMs", "Rooms"][this.list], box = div("mc");
+    const count = (c) => c.count ? el("span", { className: "b cn", title: "Unread / stored" }, c.unread ? el("b", { textContent: c.unread }) : null, (c.unread ? "/" : "") + c.count) : null;
+    const open = (c) => () => { this.touched = true; this.choose(c); this.renderMain(); };
+    let rows;
+    if (!this.list) {
+      const by = this.threads("channel"), names = new Set(this.board.channels.map((c) => c.name));
+      rows = [...this.board.channels.map((c) => ({ ...(by.get(c.name) || { unread: 0, count: 0 }), ...c, kind: "channel", key: c.name, title: c.name })), ...[...by.values()].filter((c) => !names.has(c.key))]
+        .map((c) => el("button", { type: "button", className: "lr" + (c.unread ? " new" : ""), onclick: open(c) }, el("span", { className: "no", textContent: c.idx == null ? "--" : "#" + c.idx }), c.private ? el("span", { textContent: "🔒", title: "Private channel" }) : null, el("span", { className: "nm w", textContent: c.title }), el("span", { className: "bgs" }, count(c), c.idx == null ? badge("ha", "HA", "No longer on the device") : this.scopeBadge(c))));
+    } else rows = [...this.threads("dm").values()].filter((c) => this.isRoom(c.key) === (this.list === 2)).sort((a, b) => b.when - a.when)
+        .map((c, i) => el("button", { type: "button", className: "lr" + (c.unread ? " new" : ""), onclick: open(c) }, el("span", { className: "no", textContent: "#" + i }), el("span", { className: "nm w", style: "color:" + this.tint(c.title), textContent: c.title }), el("span", { className: "bgs" }, badge("ag", span(Math.max(0, now() - c.when))), count(c))));
+    box.append(...(rows.length ? rows : [div("emp", ["No channels", "No DM threads", "No room threads"][this.list])]));
+    const unread = [...this.history.values()].some((m) => m.unread), top = this.main.querySelector(".mc")?.scrollTop;
+    this.main.replaceChildren(div("hdr", btn("◀", () => turn(-1), "", { ariaLabel: "Previous list" }), el("span", { className: "htl", textContent: name + " " + rows.length }), unread && this.canWrite ? btn("Read all", () => this.act("read", { kind: "all" })) : null,
+      !this.list && this.board.admin ? btn("+ Add", () => this.addChannel(), "", { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }) : null, btn("▶", () => turn(1), "", { ariaLabel: "Next list" })), box);
+    if (top) box.scrollTop = top;
   }
-  curve(points, hue) {
-    const vals = points.filter((v) => v != null);
-    if (vals.length < 2) return null;
-    let lo = Math.min(...vals), hi = Math.max(...vals); const room = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.005, 0.05);
-    const a = lo - room, b = hi + room, w = 300, h = 80, x = (i) => ((i * w) / (points.length - 1)).toFixed(1), y = (v) => (h - ((v - a) * h) / (b - a)).toFixed(1);
-    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), add = (d, css) => { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("style", css); p.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(p); };
-    svg.setAttribute("viewBox", `0 0 ${w} ${h}`); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < points.length; ) {
-      if (points[i] == null) { i++; continue; }
-      let j = i, d = ""; while (j < points.length && points[j] != null) { d += (j === i ? "M" : "L") + x(j) + " " + y(points[j]); j++; }
-      if (j - i > 1) { add(d + `L${x(j - 1)} ${h}L${x(i)} ${h}Z`, `fill:oklch(.65 .15 ${hue}/.18)`); add(d, `fill:none;stroke:oklch(.65 .16 ${hue});stroke-width:2;stroke-linejoin:round`); }
-      i = j;
+  renderTop() {
+    const s = this.sel, dm = s.kind === "dm", chan = dm ? null : this.board.channels.find((c) => c.name === s.key), lock = { disabled: !this.canEdit, title: this.canEdit ? "" : this.why };
+    this.top.replaceChildren(btn("← Back", () => { this.sel = null; this.renderMain(); }), el("span", { className: "htl", style: dm ? "color:" + this.tint(s.title) : "", textContent: (chan?.private ? "🔒 " : "") + s.title }),
+      ...(chan && this.board.admin ? [btn("Scope: " + (chan.unscoped ? "*" : chan.scope || "Def"), () => this.pickScope(chan), "", lock), btn("Del", () => this.confirm("Delete channel", `Delete ${chan.name} with all its messages, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("channel", { action: "delete", name: chan.name }, "Channel deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []),
+      ...(dm && this.board.admin ? [btn("Del chat", () => this.confirm("Delete conversation", `Delete all messages with ${s.title}, on the device and in Home Assistant?`, "Delete", async () => { if (await this.act("delete", { thread: s.key }, "Deleted")) { this.sel = null; this.renderMain(); } }), "r", lock)] : []));
+  }
+  renderChat() {
+    const b = this.board, s = this.sel, id = s.kind + s.key, dm = s.kind === "dm", ok = this.canWrite && (dm || b.channels.some((c) => c.name === s.key));
+    const input = (this.input = el("input", { placeholder: ok ? "type message..." : !b.connected ? "Device offline: read only" : !b.write ? "Read only" : "Sending is off (HA Access on the device)", ariaLabel: "Message", autocomplete: "off", disabled: !ok, value: this.drafts[id] || "", oninput: () => { this.drafts[id] = input.value; size(); }, onkeydown: (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); send(); } } }));
+    const left = el("span", { className: "cnt" }), go = btn("Send", () => send(), "p");
+    const size = (this.size = () => { const n = bytes(input.value.trim()); left.textContent = b.max_text - n + "/" + b.max_text; left.classList.toggle("over", n > b.max_text); go.disabled = !ok || !n || n > b.max_text; });
+    const send = async () => { if (go.disabled) return; go.disabled = true; if (await this.act("send", { kind: s.kind, key: s.key, text: input.value.trim() })) { input.value = ""; delete this.drafts[id]; this.mark = null; } size(); input.focus(); };
+    const quick = b.quick[0] && ok ? btn("Q", () => { input.value = b.quick[0]; input.oninput(); input.focus(); }, "", { title: b.quick[0] }) : null;
+    this.top = div("hdr"); this.msgs = el("div", { className: "mc", onscroll: () => (this.down.hidden = this.atEnd(200)) });
+    this.down = btn("▼ Latest", () => (this.msgs.scrollTop = this.msgs.scrollHeight), "p down", { hidden: true });
+    this.main.replaceChildren(this.top, dm ? div("leg", badge("", "Pending"), "not yet acked", badge("", "Delivered"), "acked") : div("leg", badge("D", "D"), "Direct", badge("F", "F"), "Flood", badge("H", "H"), "Hop count", badge("sc", "*"), "Scope (* = none)"), this.msgs, this.down, div("sr", quick, input, left, go));
+    this.renderTop(); size(); this.renderMsgs(true);
+  }
+  atEnd(slack) { const x = this.msgs; return x.scrollHeight - x.scrollTop - x.clientHeight < slack; }
+  mention(name) { if (this.input.disabled) return; this.input.value = `@[${name}] ` + this.input.value.replace(/^@\[[^\]]*\] ?/, ""); this.input.oninput(); this.input.focus(); }
+  body(text) {
+    const out = el("span", { className: "tx" }); let at = 0;
+    for (const hit of text.matchAll(/@\[([^\]]+)\]|https?:\/\/[^\s<>"]+/g)) {
+      out.append(text.slice(at, hit.index)); at = hit.index + hit[0].length;
+      out.append(hit[1] ? el("span", { className: "at", style: "color:" + this.tint(hit[1]), textContent: "@" + hit[1] }) : el("a", { href: hit[0], target: "_blank", rel: "noopener noreferrer", textContent: hit[0] }));
     }
-    return { svg, lo, hi };
+    out.append(text.slice(at)); return out;
   }
-  fillSensors(fresh) {
-    const { rows, info } = this.board.sensors, lang = this.lang;
-    [...this.span.children].forEach((x, i) => x.classList.toggle("on", [3, 24, 168][i] === this.hours));
-    const num = (v, d) => (v == null ? "–" : v.toLocaleString(lang, { minimumFractionDigits: d, maximumFractionDigits: d }));
-    const cards = rows.map((s) => {
-      const known = SENSOR[s.unit] || ["gauge", 200], icon = s.label.startsWith("Battery") ? "battery" : known[0], hue = known[1], c = s.entity && this.curve(this.curves[s.entity] || [], hue);
-      return el("button", { type: "button", className: "sens", title: this.t("history"), style: `--h:${hue};--d:0`, onclick: () => s.entity && this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: s.entity } })) },
-        el("span", { className: "top" }, el("span", { className: "av sq c" }, ic(icon)), el("span", { className: "lab", textContent: s.label }), el("span", { className: "big2" }, num(s.value, s.digits), el("small", { textContent: " " + s.unit }))),
-        c ? c.svg : el("span", { className: "nohist", textContent: this.t("collecting") }),
-        c ? el("span", { className: "ends" }, el("small", { textContent: "↓ " + num(c.lo, s.digits) + " " + s.unit }), this.since ? el("small", { textContent: this.t("since") + " " + (Date.now() - this.since > 72e6 ? new Date(this.since).toLocaleDateString(lang, { day: "numeric", month: "short" }) : this.time(new Date(this.since))) }) : null, el("small", { textContent: "↑ " + num(c.hi, s.digits) + " " + s.unit })) : null);
-    });
-    this.sens.replaceChildren(...(rows.length ? [this.span, el("div", { className: "grid wide" }, ...cards)] : [el("div", { className: "hint" }, ic("chart-line"), this.t("nosens"))]),
-      ...(info.length ? [el("div", { className: "card", style: "margin-top:16px" }, el("h3", { textContent: this.t("status") }), ...info.map(([k, v]) => el("div", { className: "set" }, el("span", { textContent: k }), el("span", { className: "val", textContent: v }))))] : []));
-    if (fresh || Date.now() - (this.curvesAt || 0) > 60000) this.loadCurves();
+  find(name) { const hit = this.contacts().filter((c) => c.name === name); return hit.length === 1 ? hit[0] : null; }
+  renderMsgs(jump) {
+    if (!this.sel || !this.msgs) return;
+    const box = this.msgs, end = jump || this.atEnd(60), top = box.scrollTop, dm = this.sel.kind === "dm", self = `@[${this.board.name}]`, out = [];
+    const all = [...this.history.values()].filter((m) => this.of(m)).sort((a, b) => a.when - b.when), rows = all.slice(-this.shown);
+    if (all.length > rows.length) out.push(div("emp", btn("Show older messages", () => { const h = box.scrollHeight; this.shown += PAGE; this.renderMsgs(); box.scrollTop = box.scrollHeight - h; })));
+    let day = "";
+    for (const m of rows) {
+      const d = new Date(m.when * 1000).toDateString(), hops = m.hops == null || m.hops < 0 ? null : m.hops & 63;
+      if (d !== day) { out.push(div("sep", this.stamp(m.when).split(" ")[0])); day = d; }
+      if (m.id === this.mark) out.push(div("sep fresh", "New messages"));
+      const mine = m.out, way = mine || hops == null ? null : hops ? badge("H", hops + "H", hops + " hops") : m.flood ? badge("F", "F", "Flood, heard directly") : badge("D", "D", "Direct");
+      out.push(el("div", { className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : "") },
+        el("span", { className: "acts" }, m.scope && !dm ? badge("sc", m.scope, "Region") : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender), "p", { title: "Reply to sender" }) : null, this.canEdit ? btn("Del", () => this.confirm("Delete message", "Delete this message, on the device and in Home Assistant?", "Delete", () => this.act("delete", { message: m.id })), "r") : null, way),
+        el("span", { className: "tm", textContent: this.stamp(m.when, "clock"), title: this.stamp(m.when) + (m.snr != null ? " · SNR " + m.snr : "") }),
+        m.sender ? el("span", { className: "who", style: "color:" + (mine ? "#8cc8ff" : this.tint(m.sender)), textContent: m.sender, onclick: () => { const c = mine ? null : this.find(m.sender); if (c) { this.tab = "contacts"; this.person = c.pubKey; this.render(); } else if (!mine) this.mention(m.sender); } }) : null,
+        mine && m.delivery ? el("span", { className: "st", textContent: "→ " + m.delivery }) : null, this.body(m.text)));
+    }
+    box.replaceChildren(...(rows.length ? out : [div("emp", "No messages")]));
+    box.scrollTop = end ? box.scrollHeight : top;
+    if (jump) requestAnimationFrame(() => (box.scrollTop = box.scrollHeight));
+    this.down.hidden = this.atEnd(200); this.markRead();
+  }
+  markRead() {
+    if (this.touched && this.tab === "msgs" && this.sel && this.canWrite && document.visibilityState === "visible" && [...this.history.values()].some((m) => m.unread && this.of(m))) this.act("read", { kind: this.sel.kind, key: this.sel.key });
+  }
+  pickScope(chan) {
+    const b = this.board, now2 = chan ? (chan.unscoped ? "unscoped" : chan.scope || "none") : b.default_scope || "none";
+    const list = [["none", chan ? `Default (${b.default_scope || "no scope"})` : "None (off)"], ...b.regions.map((r) => [r, r]), ...(chan && b.default_scope ? [["unscoped", "Unscoped (all repeaters)"]] : [])];
+    const box = this.dialog(chan ? "Scope for " + chan.name : "Default Scope", ...list.map(([v, t]) => btn(t, () => { box.remove(); this.act("channel", { action: "scope", name: chan?.name || "", scope: v }, "Scope updated"); }, "opt" + (v === now2 ? " p" : ""))), div("row", btn("Cancel", () => box.remove())));
+  }
+  addChannel() {
+    const name = el("input", { maxLength: 31, autocomplete: "off", spellcheck: false, placeholder: "#tag or private name" }), key = el("input", { maxLength: 64, autocomplete: "off", spellcheck: false, placeholder: "secret key (base64 / hex) or leave blank" }), bad = el("p", { className: "bad" });
+    const scope = el("select", {}, ...[["", `Default (${this.board.default_scope || "no scope"})`], ...this.board.regions.map((r) => [r, r])].map(([v, t]) => el("option", { value: v, textContent: t })));
+    const add = async (n, k) => { try { const got = await this.ws("channel", { entry_id: this.entry, action: "add", name: n, key: k, scope: scope.value }); box.remove(); this.note("Channel added: " + got); } catch (e) { bad.textContent = e.message || e; } };
+    const box = this.dialog("Add channel", el("p", { textContent: "#name: open channel, the key comes from the name. Any other name: private channel; without a key the device makes a new one." }), el("label", {}, "Name", name), el("label", {}, "Key (optional)", key), el("label", {}, "Scope", scope), bad,
+      div("row", this.board.channels.some((c) => c.name === "Public") ? null : btn("Public", () => add("Public", "")), btn("Cancel", () => box.remove()), btn("Add", () => add(name.value, key.value), "p")));
+    name.focus();
   }
 
   // --- map ---
   async renderMap() {
-    const box = el("div", { id: "map" }); this.main.replaceChildren(box);
+    const map = el("div", { id: "map", className: this.dark ? "dark" : "" }), search = el("input", { placeholder: "Search name or key", ariaLabel: "Search" }), hits = el("div"), find = el("div", { className: "find", hidden: true }, search, hits);
+    const kinds = [1, 2, 3, 4].map((n) => el("button", { type: "button", className: `b sel t${n}` + (!this.kinds.size || this.kinds.has(n) ? " on" : ""), textContent: TYPE[n], onclick: () => { this.kinds.has(n) ? this.kinds.delete(n) : this.kinds.add(n); kinds.forEach((k, i) => k.classList.toggle("on", !this.kinds.size || this.kinds.has(i + 1))); this.markers(); } }));
+    const pick = (ids) => () => { this.ids = ids; names.classList.toggle("on", !ids); idb.classList.toggle("on", ids); this.markers(); };
+    const names = btn("Names", pick(false), this.ids ? "" : "on"), idb = btn("IDs", pick(true), this.ids ? "on" : ""), night = btn(this.dark ? "Light" : "Dark", () => { this.dark = !this.dark; map.classList.toggle("dark", this.dark); night.textContent = this.dark ? "Light" : "Dark"; });
+    search.oninput = () => { const q = search.value.trim().toLowerCase(); hits.replaceChildren(...(q ? this.contacts().filter((c) => point(c.gps) && (this.nameOf(c).toLowerCase().includes(q) || c.pubKey.toLowerCase().startsWith(q))).slice(0, 30).map((c) => el("button", { type: "button", textContent: this.nameOf(c), onclick: () => this.show(c.pubKey) })) : [])); };
+    this.main.replaceChildren(div("hdr", el("span", { className: "htl", textContent: "Map" })), div("leg", ...kinds, "Marker type"), div("mapw", map, div("mtl", names, idb, night, div("", btn("+", () => { find.hidden = !find.hidden; if (!find.hidden) search.focus(); }, "p", { ariaLabel: "Search", title: "Search" }), find))));
     if (!window.L) await new Promise((ok) => document.head.append(el("script", { src: "/mcterm_static/leaflet.js", onload: ok, onerror: ok })));
-    if (!window.L || !box.isConnected) return;
-    this.lmap = L.map(box, { preferCanvas: true });
+    if (!window.L || !map.isConnected) return;
+    this.lmap = L.map(map, { preferCanvas: true });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, referrerPolicy: "origin", attribution: "© OpenStreetMap contributors" }).addTo(this.lmap);
     this.layer = L.layerGroup().addTo(this.lmap);
-    const pts = this.markers();
-    if (this.board.position) this.lmap.setView(this.board.position, 11);
-    else if (pts.length) this.lmap.fitBounds(pts, { maxZoom: 12, padding: [20, 20] });
-    else this.lmap.setView([this._hass.config.latitude, this._hass.config.longitude], 9);
-    if (!pts.length && !this.board.position) this.fail(this.t("nopos"));
+    const pts = this.contacts().map((c) => point(c.gps)).filter(Boolean), at = this.place;
+    if (at) this.lmap.setView(at[0], at[1]); else if (this.board.position) this.lmap.setView(this.board.position, 11); else if (pts.length) this.lmap.fitBounds(pts, { maxZoom: 12, padding: [20, 20] }); else this.lmap.setView([this._hass.config.latitude, this._hass.config.longitude], 9);
+    this.lmap.on("moveend", () => { this.place = [this.lmap.getCenter(), this.lmap.getZoom()]; this.markers(); });
+    this.markers();
+    if (this.focusOn) { this.show(this.focusOn); this.focusOn = null; }
   }
+  show(key) { const c = this.contacts().find((x) => x.pubKey === key); if (!c) return; this.lmap.setView(point(c.gps), Math.max(13, this.lmap.getZoom())); this.markers(); this.marks.get(key)?.openPopup(); }
   markers() {
-    if (!this.lmap) return [];
-    this.layer.clearLayers(); const pts = [];
-    const color = { 1: "#2e9e5b", 2: "#2f7de1", 3: "#8e44c9", 4: "#ef6c00" };
-    const add = (p, name, sub, c, r) => { pts.push(p); L.circleMarker(p, { radius: r, color: "#fff", weight: 2, fillColor: c, fillOpacity: 0.95 }).bindPopup(el("div", {}, el("b", { textContent: name }), el("div", { textContent: sub }))).addTo(this.layer); };
-    for (const c of this.board.contacts) {
-      const p = String(c.gps || "").split(",").map(Number);
-      if (p.length === 2 && p.every(Number.isFinite) && (p[0] || p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180) add(p, c.name || c.pubKey.slice(0, 12), this.t(TYPE[c.type]) || "", color[c.type] || "#777", 7);
-    }
-    if (this.board.position) add(this.board.position, this.board.name, "", "#e0332e", 10);
-    return pts;
+    if (!this.lmap) return;
+    const open = [...(this.marks || new Map())].find(([, m]) => m.isPopupOpen?.())?.[0], area = this.lmap.getBounds().pad(0.3), marks = new Map(), rows = [];
+    for (const c of this.contacts()) { const p = point(c.gps); if (p && (!this.kinds.size || this.kinds.has(c.type)) && area.contains(p)) rows.push([c, p]); }
+    const named = rows.length <= 120;  // more names than that only hide each other
+    this.layer.clearLayers();
+    const put = (p, color, r, name, key, pop) => { const m = L.circleMarker(p, { radius: r, color: "#000", weight: 2, fillColor: color, fillOpacity: 0.95 }).bindPopup(pop, { autoPan: false }).addTo(this.layer); if (named || r > 8) m.bindTooltip(el("span", { textContent: name }), { permanent: true, direction: "right", offset: [7, 0], className: "lbl" }); marks.set(key, m); };
+    for (const [c, p] of rows) put(p, DOT[c.type] || "#777", 7, this.ids ? this.short(c) : this.nameOf(c), c.pubKey, () => div("pop", el("b", { style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), el("span", {}, ...this.badges(c).filter(Boolean).flatMap((x) => [x, " "])), this.board.position ? el("span", { className: "u", textContent: far(this.board.position, p).toFixed(1) + " km" }) : null, btn("Details", () => { this.tab = "contacts"; this.person = c.pubKey; this.render(); })));
+    if (this.board.position) put(this.board.position, "#ff3b30", 9, this.board.name, "self", () => div("pop", el("b", { textContent: this.board.name }), "This device"));
+    this.marks = marks;
+    if (open) marks.get(open)?.openPopup();
   }
 
-  // --- settings ---
-  renderSettings() {
-    const b = this.board, ok = b.connected && b.access >= 2;
-    const again = (done) => done || this.renderSettings();
-    const set = (s, v) => this.act("set", { key: s.key, value: v }).then(again), option = (o) => this.act("options", o).then(again), chan = (o) => this.act("channel", o).then((done) => { this.renderSettings(); return done; });
-    const drop = (value, options, on, disabled) => el("select", { disabled, onchange: (e) => on(e.target.value) }, ...options.map((o) => el("option", { value: o[0], textContent: o[1], selected: o[0] === value })));
-    const number = (value, low, high, step, on, disabled) => el("input", { type: "number", min: low, max: high, step, value: value ?? "", disabled, onchange: (e) => { if (e.target.value !== "" && e.target.checkValidity()) on(Math.round(+e.target.value)); else { e.target.reportValidity(); e.target.value = value; } } });
-    const ctl = (s) => s.type === "switch" ? el("input", { type: "checkbox", checked: !!s.value, disabled: !ok, onchange: (e) => set(s, e.target.checked ? 1 : 0) })
-      : s.type === "select" ? drop(s.value, s.options.some((o) => o[0] === s.value) ? s.options : [[s.value, s.value + s.unit], ...s.options], (v) => set(s, +v), !ok)
-      : number(s.value, s.low, s.high, s.step, (v) => set(s, v), !ok);
-    const line = (label, hint, ...c) => el("div", { className: "set" }, el("span", {}, label, hint ? el("small", { textContent: hint }) : null), ...c);
-    this.main.replaceChildren(el("div", { className: "page" }, el("div", { className: "wrap slim" },
-      el("div", { className: "card" }, el("h3", { textContent: "Home Assistant" }),
-        line(this.t("keep"), this.t("keepHint"), number(b.keep, ...b.keep_range, 1, (v) => option({ keep_messages: v }))),
-        line(this.t("share"), this.t("shareHint"), drop(b.share, [["admin", this.t("admin")], ["read", this.t("shareread")], ["write", this.t("sharewrite")]], (v) => option({ share: v })))),
-      el("div", { className: "card" }, el("h3", { textContent: this.t("regions") }),
-        line(this.t("defreg"), this.t("regionHint"), drop(b.default_scope || "none", [["none", this.t("noreg")], ...b.regions.map((r) => [r, r])], (v) => chan({ action: "scope", scope: v }), !ok)),
-        ...b.regions.map((r) => line(r, "", el("button", { type: "button", className: "btn sec2", disabled: !ok, textContent: this.t("delreg"), onclick: () => chan({ action: "region_delete", name: r }) }))),
-        el("form", { className: "set", style: "background:none", onsubmit: async (e) => { e.preventDefault(); const f = e.target.querySelector("input"); if (f.value.trim() && (await chan({ action: "region_add", name: f.value.trim() }))) f.value = ""; } },
-          el("input", { type: "text", maxLength: 23, disabled: !ok, placeholder: this.t("newreg"), ariaLabel: this.t("newreg"), autocomplete: "off", style: "flex:1" }), el("button", { className: "btn", disabled: !ok, textContent: this.t("add") }))),
-      el("div", { className: "card" }, el("h3", { textContent: this.t("device") }),
-        ...(ok ? [] : [line("", this.t(b.connected ? "nosettings" : "offline"))]),
-        line(this.t("advert"), "", el("button", { type: "button", className: "btn sec2", disabled: !ok, textContent: this.t("zero"), onclick: () => this.act("advert", { flood: false }) }), el("button", { type: "button", className: "btn", disabled: !ok, textContent: this.t("flood"), onclick: () => this.act("advert", { flood: true }) })),
-        ...b.settings.map((s) => line(s.label, "", ctl(s), s.unit && s.type === "number" ? el("small", { textContent: s.unit }) : null)),
-        line("", "", el("a", { href: "http://" + b.host, target: "_blank", rel: "noreferrer", textContent: this.t("open"), style: "color:var(--primary-color)" }))))));
+  // --- Mgmt ---
+  value(path) { const [g, k] = path.split("."); return this.board.settings?.[g]?.[k]; }
+  needs(text) {
+    return String(text || "").split(" ").filter(Boolean).every((part) => { const not = part[0] === "!", [path, want] = part.replace("!", "").split("="), v = this.dirty.has(path) ? this.dirty.get(path) : this.value(path); return not !== (want == null ? !["", "0", "false", "null", "undefined"].includes(String(v)) : String(+v) === want); });
+  }
+  open(id) { this.leave(() => { this.page = id; this.renderMain(); }); }
+  tiles() {
+    const own = this.board.admin ? [{ id: "ha", title: "Home Assistant", sub: "Contact list, messages to keep, access", group: "Home Assistant" }] : [];
+    return [...this.pages.filter((p) => p.id === "sensors" || (this.board.admin && this.needs(p.n))), ...own];
+  }
+  renderMgmt() {
+    const tiles = this.tiles(), groups = [...new Set(tiles.map((t) => t.group))], order = ["Device", "Radio", "Network", "Location", "Maintenance", "Advanced", "Home Assistant"].filter((g) => groups.includes(g));
+    this.main.replaceChildren(div("hdr", el("span", { className: "htl", textContent: "Mgmt" })), div("mc", div("mgw", ...order.flatMap((g) => [div("sh", g), div("mgg", ...tiles.filter((t) => t.group === g).map((t) => el("button", { type: "button", className: "mgb", onclick: () => this.open(t.id) }, el("b", { textContent: t.title }), el("small", { textContent: t.sub }))))]))));
+  }
+  renderPage() {
+    const tiles = this.tiles(), at = tiles.findIndex((t) => t.id === this.page), page = tiles[at];
+    if (!page) { this.page = null; return this.renderMgmt(); }
+    const step = (n) => btn(n < 0 ? "◀" : "▶", () => this.open(tiles[at + n].id), "", { disabled: !tiles[at + n], ariaLabel: n < 0 ? "Previous page" : "Next page" });
+    this.save = btn("Save", () => this.saveAll(), "p", { disabled: true, hidden: !(page.rows || []).some((r) => r.k) });
+    this.rows = div("mc");
+    this.main.replaceChildren(div("hdr", btn("▦", () => this.open(null), "", { ariaLabel: "Overview", title: "Overview" }), step(-1), el("span", { className: "htl mid", textContent: page.title }), this.save, step(1)), this.rows);
+    this.fillPage(page);
+  }
+  // Live values change in place; the page is drawn again only when nobody is typing.
+  refreshPage(what) {
+    for (const x of this.rows.querySelectorAll("[data-live]")) x.textContent = this.read(x.dataset.live);
+    if (this.page === "sensors") this.fillCurves();
+    if ((what.has("settings") || what.has("channels") || what.has("contacts") && this.page === "contacts") && !this.shadowRoot.activeElement?.closest?.(".kc")) { const top = this.rows.scrollTop; this.fillPage(this.tiles().find((t) => t.id === this.page)); this.rows.scrollTop = top; }
+  }
+  read(path) {
+    const v = this.value(path);
+    if (v == null || v === "") return "--";
+    if (path === "status.nowTs") return this.stamp(v);
+    return ["wifiConnected", "bleConnected"].some((k) => path.endsWith(k)) ? (+v ? "Yes" : "No") : path.endsWith("BudgetPct") ? v + " %" : String(v);
+  }
+  line(label, ...kids) { return div("kr", el("div", { className: "kk", textContent: label }), div("kc", ...kids)); }
+  fillPage(page) {
+    const own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = page.id !== "ha" && this.board.admin ? page.rows.filter((r) => this.needs(r.n)).map((r) => this.row(r)) : [];
+    const more = page.id === "contacts" ? [div("sh", "Blocked"), ...(this.board.settings.blocked.length ? this.board.settings.blocked.map((b) => this.line(b.name || b.key, btn("Unblock", () => this.act("action", { name: "unblock", value: b.key + " " + b.name }, "Unblocked"), "", { disabled: !this.canEdit }))) : [div("emp", "Nobody is blocked")])] : [];
+    const note = page.id !== "ha" && page.id !== "sensors" && !this.canEdit ? [div("hlp", this.why + ": values can be read, not changed.")] : [];
+    this.rows.replaceChildren(...note, ...own, ...rows, ...more); this.saveState();
+    if (page.id === "sensors") this.fillCurves(true);
+  }
+  saveState() { if (this.save) this.save.disabled = !this.dirty.size || !this.canEdit; }
+  row(r) {
+    if (r.t === "head") return div("sh", r.l);
+    if (r.t === "hint") return div("hlp", r.l);
+    if (r.t === "info") return this.line(r.l, el("span", { className: "kv", textContent: this.read(r.v), "data-live": r.v }));
+    if (r.t === "act") return this.line(r.l, ...r.b.map(([text, name, value, cls, ask]) => btn(text, () => { const run = () => this.act("action", { name, value: name === "clock" ? this.localTime() : value }, "Done"); ask ? this.confirm(r.l, ask, text, run) : run(); }, cls, { disabled: !this.canEdit, title: this.canEdit ? "" : this.why })));
+    const path = r.g + "." + r.k, stored = this.shownValue(r, this.value(path)), value = this.dirty.has(path) ? this.dirty.get(path) : stored, off = !this.canEdit;
+    const line = this.line(r.l), box = line.querySelector(".kc");
+    const set = (v, redraw) => { v = String(v); v === stored ? this.dirty.delete(path) : this.dirty.set(path, v); line.classList.toggle("dirty", this.dirty.has(path)); this.saveState(); if (redraw && this.pages.some((x) => x.rows.some((y) => (y.n || "").includes(path)))) { const top = this.rows.scrollTop; this.fillPage(this.tiles().find((t) => t.id === this.page)); this.rows.scrollTop = top; } };
+    const drop = (list) => { if (!list.some(([v]) => String(v) === value)) list = [[value, value === "" ? "--" : value], ...list]; return el("select", { disabled: off, ariaLabel: r.l, onchange: (e) => set(e.target.value, true) }, ...list.map(([v, t, no]) => el("option", { value: v, textContent: t, disabled: !!no, selected: String(v) === value }))); };
+    const picks = (items, join) => { box.classList.add("pick"); const on = new Set(items.filter((i) => i.on).map((i) => i.v)); return items.length ? items.map((i) => el("label", {}, el("input", { type: "checkbox", checked: i.on, disabled: off, onchange: (e) => { e.target.checked ? on.add(i.v) : on.delete(i.v); set(join([...on])); } }), i.l)) : [el("span", { className: "u", textContent: "Nothing to pick yet" })]; };
+    if (r.t === "sel") box.append(drop(r.o));
+    else if (r.t === "presets") box.append(drop([["0", "Custom", value !== "0"], ...this.board.settings.presets.map((p, i) => [String(i + 1), `${p[0]} (${p[2] || p[1]})`, p[2]])]));
+    else if (r.t === "channel") box.append(drop(this.board.channels.map((c) => [String(c.idx), `#${c.idx} ${c.name}`])));
+    else if (r.t === "pct") { const n = el("span", { className: "u", textContent: value + "%" }); box.append(el("input", { type: "range", min: r.lo, max: r.hi, value, disabled: off, ariaLabel: r.l, oninput: (e) => { n.textContent = e.target.value + "%"; set(e.target.value); } }), n); }
+    else if (r.t === "bits") box.append(...r.o.map(([bit, text]) => el("label", {}, el("input", { type: "checkbox", checked: !!(+value & bit), disabled: off, onchange: (e) => set(e.target.checked ? (this.dirty.get(path) ?? value) | bit : (this.dirty.get(path) ?? value) & ~bit) }), text)));
+    else if (r.t === "people") { const on = value.toLowerCase().split(",").filter(Boolean), all = this.contacts().filter((c) => c.type === 1 && c.on); box.append(...picks([...on.filter((k) => !all.some((c) => c.pubKey.toLowerCase() === k)).map((k) => ({ v: k, l: k.slice(0, 12) + "…", on: true })), ...all.map((c) => ({ v: c.pubKey.toLowerCase(), l: this.nameOf(c), on: on.includes(c.pubKey.toLowerCase()) }))], (l) => l.slice(0, 8).join(","))); }
+    else if (r.t === "names") { const on = value.split("\n").filter(Boolean), all = [...new Set([...on, ...this.contacts().filter((c) => c.type === 1 && c.on && c.name).map((c) => c.name)])]; box.append(...picks(all.map((n) => ({ v: n, l: n, on: on.includes(n) })), (l) => l.slice(0, 8).join("\n"))); }
+    else if (r.t === "chans") { const mask = BigInt(value || 0); box.append(...picks(this.board.channels.map((c) => ({ v: c.idx, l: c.name, on: !!((mask >> BigInt(c.idx)) & 1n) })), (l) => l.reduce((a, i) => a | (1n << BigInt(i)), 0n))); }
+    else if (r.t === "area") box.append(el("textarea", { value, disabled: off, ariaLabel: r.l, oninput: (e) => set(e.target.value) }));
+    else box.append(el("input", { type: r.t === "num" ? "number" : r.t === "time" ? "time" : "text", ...(r.t === "num" ? { min: r.lo, max: r.k === "tx_power_dbm" ? this.value("node.tx_power_dbm_max") || r.hi : r.hi, step: "any" } : { maxLength: r.max }), value, disabled: off, placeholder: r.p || "", ariaLabel: r.l, autocomplete: "off", oninput: (e) => set(e.target.value) }));
+    if (r.u && r.t !== "pct") box.append(el("span", { className: "u", textContent: r.u }));
+    line.classList.toggle("dirty", this.dirty.has(path));
+    return line;
+  }
+  shownValue(r, v) {
+    if (v == null) return "";
+    if (r.t === "hops") return +v > 0 ? String(v - 1) : "-";
+    if (r.t === "time") return +v >= 1440 ? "" : two(Math.floor(v / 60)) + ":" + two(v % 60);
+    return String(v === true ? 1 : v === false ? 0 : v);
+  }
+  localTime() { const d = new Date(); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`; }
+  async saveAll() {
+    this.save.disabled = true; let ok = 0; const bad = [];
+    for (const [path, value] of [...this.dirty]) { try { await this.ws("set", { entry_id: this.entry, path, value }); this.dirty.delete(path); ok++; } catch (e) { bad.push(e.message || String(e)); } }
+    this.note(bad.length ? "Not saved: " + bad.join(" · ") : ok === 1 ? "Saved" : ok + " settings saved", !!bad.length);
+    if (this.page) this.fillPage(this.tiles().find((t) => t.id === this.page));
+  }
+  channelRows() {
+    const b = this.board, off = { disabled: !this.canEdit }, region = el("input", { maxLength: 23, placeholder: "scope name", ariaLabel: "Scope name", ...off });
+    return [this.line("Channel", btn("Add / Join", () => this.addChannel(), "p", off)), div("sh", "Scopes"),
+      this.line("Add Scope", region, btn("Add", async () => { if (region.value.trim() && (await this.act("channel", { action: "region_add", name: region.value.trim() }, "Scope added"))) region.value = ""; }, "p", off)),
+      this.line("Default Scope", el("span", { className: "kv", textContent: b.default_scope || "None" }), btn("Set", () => this.pickScope(null), "", off)),
+      ...b.regions.map((r, i) => this.line(String(i), el("span", { className: "kv", textContent: r }), btn("Del", () => this.confirm("Delete scope", `Delete scope ${r}? Channels that use it get the default scope.`, "Delete", () => this.act("channel", { action: "region_delete", name: r }, "Scope deleted")), "r", off))),
+      div("sh", "Joined"), ...b.channels.map((c) => this.line("#" + c.idx, el("span", { className: "kv", textContent: (c.private ? "🔒 " : "") + c.name }), btn(c.unscoped ? "Unscoped" : c.scope || "Def", () => this.pickScope(c), "", off), btn("Del", () => this.confirm("Delete channel", `Delete ${c.name} with all its messages, on the device and in Home Assistant?`, "Delete", () => this.act("channel", { action: "delete", name: c.name }, "Channel deleted")), "r", off))),
+      div("hlp", "Channel keys are neither stored nor shown in Home Assistant. Share a channel from the device or its own WebUI.")];
+  }
+  haRows() {
+    const b = this.board, log = b.log, save = (o) => this.act("options", o, "Saved").then(() => this.page === "ha" && this.fillPage({ id: "ha" }));
+    const drop = (value, list, on) => el("select", { onchange: (e) => on(e.target.value) }, ...list.map(([v, t]) => el("option", { value: v, textContent: t, selected: String(v) === String(value) })));
+    const yes = (on, key) => drop(on ? 1 : 0, [[0, "Disabled"], [1, "Enabled"]], (v) => save({ [key]: v === "1" }));
+    const num = (value, low, high, key) => el("input", { type: "number", min: low, max: high, value, onchange: (e) => { if (e.target.value !== "" && e.target.checkValidity()) save({ [key]: Math.round(+e.target.value) }); else { this.note(`${low} to ${high}`, true); e.target.value = value; } } });
+    const types = ["companion", "repeater", "room", "sensor"], most = Math.max(10, log.log_hops < log.any ? log.log_hops : 0);
+    return [div("hlp", "These settings belong to Home Assistant and change nothing on the device. They are saved at once."), div("sh", "Contacts in Home Assistant"),
+      this.line("Own contact list", yes(log.log_contacts, "log_contacts")), div("hlp", "Keeps every node the device hears, also those that no longer fit into its own list."),
+      ...(log.log_contacts ? [this.line("Max contacts", num(log.log_max, ...log.range, "log_max"), el("span", { className: "u", textContent: `${this.known.size} stored, up to ${log.range[1]}` })),
+        this.line("Add types", ...types.map((k, i) => el("label", {}, el("input", { type: "checkbox", checked: log.log_types.includes(k), onchange: (e) => save({ log_types: e.target.checked ? [...log.log_types, k] : log.log_types.filter((x) => x !== k) }) }), TYPE[i + 1]))),
+        this.line("Add Max Hops", drop(log.log_hops, [[log.any, "no limit"], [0, "0 = direct"], ...Array.from({ length: most }, (_, i) => [i + 1, String(i + 1)])], (v) => save({ log_hops: +v }))),
+        this.line("Overwrite oldest", yes(log.log_overwrite, "log_overwrite")), this.line("Remove after", num(log.log_days, 0, 3650, "log_days"), el("span", { className: "u", textContent: "days without being heard, 0 = never" }))] : []),
+      div("sh", "Messages in Home Assistant"), this.line("Messages to keep", num(b.keep, ...b.keep_range, "keep_messages")),
+      div("sh", "Access"), this.line("Who may use this page", drop(b.share, [["admin", "Administrators only"], ["read", "All users, read only"], ["write", "All users, read and write"]], (v) => save({ share: v }))), div("hlp", "Direct messages are included. Mgmt stays with administrators."),
+      this.line("WebUI of the device", el("a", { href: "http://" + b.host, target: "_blank", rel: "noreferrer", textContent: "Open", style: "color:#8cc8ff" }), el("span", { className: "u", textContent: "files, backups, passwords, firmware upload" }))];
+  }
+
+  // --- sensors: values from the device, curves from what Home Assistant recorded ---
+  sensorRows() {
+    this.sens = div("cards"); this.spans = [3, 24, 168].map((h) => btn(h < 100 ? h + " h" : "7 d", () => { this.hours = h; this.fillCurves(true); }));
+    return [div("leg", ...this.spans, "recorded by Home Assistant"), this.sens, ...this.board.sensors.info.map(([k, v]) => this.line(k, el("span", { className: "kv", textContent: v })))];
+  }
+  async loadCurves() {
+    const ids = this.board.sensors.rows.map((x) => x.entity).filter(Boolean), hours = this.hours, end = Date.now(); let start = end - hours * 36e5;
+    this.curvesAt = end;
+    if (!ids.length) return;
+    let got = {};
+    try { got = await this._hass.connection.sendMessagePromise({ type: "history/history_during_period", start_time: new Date(start).toISOString(), end_time: new Date(end).toISOString(), entity_ids: ids, minimal_response: true, no_attributes: true, significant_changes_only: false }); } catch (e) { /* history is switched off: values without curves */ }
+    if (hours !== this.hours) return;
+    // less recorded than asked for (new device): the curve begins where the record does
+    start = Math.max(start, Math.min(...Object.values(got).map((x) => (x[0] ? x[0].lu * 1000 : end)), end - 6e4)); this.since = start;
+    const n = 120, step = (end - start) / n;
+    this.curves = Object.fromEntries(ids.map((id) => {
+      const sum = Array(n).fill(0), cnt = Array(n).fill(0), hold = Array(n).fill(null); let last = null, at = 0;
+      const fill = (to) => { for (; at < Math.min(n, to); at++) hold[at] = last; };  // recorded are changes only: a value holds until the next
+      for (const x of got[id] || []) { const i = Math.max(0, Math.min(n - 1, Math.floor((x.lu * 1000 - start) / step))), v = x.s === "" || isNaN(x.s) ? null : +x.s; fill(i); if (v != null) { sum[i] += v; cnt[i]++; } last = v; }
+      fill(n); return [id, hold.map((v, i) => (cnt[i] ? sum[i] / cnt[i] : v))];
+    }));
+    this.fillCurves();
+  }
+  curve(points) {
+    const vals = points.filter((v) => v != null);
+    if (vals.length < 2) return null;
+    const lo = Math.min(...vals), hi = Math.max(...vals), room = Math.max((hi - lo) * 0.1, Math.abs(hi) * 0.005, 0.05), a = lo - room, b = hi + room, NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 300 60"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("aria-hidden", "true");
+    let d = "", pen = false;
+    points.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + ((i * 300) / (points.length - 1)).toFixed(1) + " " + (60 - ((v - a) * 60) / (b - a)).toFixed(1); pen = true; });
+    const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); p.setAttribute("style", "fill:none;stroke:#6eff9c;stroke-width:1.6"); p.setAttribute("vector-effect", "non-scaling-stroke"); svg.append(p);
+    return { svg, lo, hi };
+  }
+  fillCurves(fresh) {
+    if (!this.sens?.isConnected) return;
+    this.spans.forEach((x, i) => x.classList.toggle("p", [3, 24, 168][i] === this.hours));
+    const num = (v, d) => (v == null ? "--" : v.toFixed(d)), rows = this.board.sensors.rows;
+    this.sens.replaceChildren(...(rows.length ? rows.map((s) => {
+      const c = s.entity && this.curve(this.curves[s.entity] || []);
+      return el("button", { type: "button", className: "sens", title: "History", onclick: () => s.entity && this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: s.entity } })) },
+        div("top", el("span", { textContent: s.label }), el("b", { textContent: num(s.value, s.digits) + " " + s.unit })), c ? c.svg : div("noh", "No history yet"), c ? div("ends", el("span", { textContent: "min " + num(c.lo, s.digits) }), el("span", { textContent: "since " + this.stamp(this.since / 1000) }), el("span", { textContent: "max " + num(c.hi, s.digits) })) : null);
+    }) : [div("emp", "This device reports no sensor values.")]));
+    if (fresh || Date.now() - (this.curvesAt || 0) > 60000) this.loadCurves();
   }
 }
 if (!customElements.get("mcterm-panel")) {
   customElements.define("mcterm-panel", McTermPanel);
   customElements.define("mcterm-card", class extends McTermPanel {});
-  (window.customCards = window.customCards || []).push({ type: "mcterm-card", name: "MC-Term", description: "Chat, contacts and map of a MeshCore device", documentationURL: "https://github.com/dabeani/meshcoreterm-ha" });
+  (window.customCards = window.customCards || []).push({ type: "mcterm-card", name: "MC-Term", description: "Contacts, messages, map and management of a MeshCore device", documentationURL: "https://github.com/dabeani/meshcoreterm-ha" });
 }

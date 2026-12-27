@@ -7,7 +7,7 @@
 
 # MC-Term for Home Assistant
 
-Shows your MC-Term devices in Home Assistant: values, chat, map and settings. Home Assistant talks directly to the
+Shows your MC-Term devices in Home Assistant: contacts, chat, map, sensors and settings. Home Assistant talks directly to the
 device in your network, no cloud and no MQTT broker needed.
 
 <p align="center">
@@ -62,39 +62,47 @@ connected sensors. Buttons send an advert or mark everything as read. Only what 
 
 ### MC-Term in the side bar
 
-Chat, contacts, map, sensors, settings and the device's own WebUI on one page. With several devices you choose one at the top.
+The page looks and works like the web interface of MC-Term: contacts, messages, map and management, with the same rows,
+badges and buttons. It shows what Home Assistant has stored, so it opens at once and stays readable while the device is
+off. With several devices you choose one at the top left.
 
-**Chat:** every name has its own colour, also where it is mentioned. Home Assistant remembers the colour as long as it keeps
-one of that person's messages. A click on a picture with initials starts a reply.
-
-**Contacts** with search and filter by type:
+**Contacts** with search, type filter and six ways to sort. Home Assistant keeps its own contact list next to the one of the
+device: every node the device hears is noted there, also when the list of the device is full. The arrows change between all
+contacts, those on the device and those only in Home Assistant (badge **HA**).
 
 ![Contact list](docs/images/contacts.png)
+
+A click opens a contact with its key, path, position and distance. From here you write to it, mark it as a favourite, block
+or delete it. A contact that is only in Home Assistant must go onto the device before you can exchange messages; the page
+asks first and tells you what happens if the list of the device is full.
+
+![One contact](docs/images/contact.png)
+
+**Msgs:** channels, direct messages and rooms. Every name keeps its colour as long as Home Assistant has a message of that
+person. **RPL** answers somebody, **Scope** sets the region of a channel. Administrators add channels with **+ Add** (open with
+#, or private with a new or a shared key) and delete them again.
 
 **Map** with every contact that shares its position. The map pictures come from OpenStreetMap, so your browser needs
 internet access for them.
 
 ![Map](docs/images/map.png)
 
-**Sensors:** the values of the sensors connected to the device and its battery, each with a curve over 3 hours, 24 hours or
-7 days. The curves come from what Home Assistant recorded, so they start on the day you add the device.
+**Mgmt** (administrators) has the pages of the device: name, display, sound, alarm, radio, adverts, messages, GPS, time,
+contacts, channels and more. Only what your device has is shown. Change what you want on a page, then **Save**.
+
+![Mgmt](docs/images/mgmt.png)
+
+![Radio settings](docs/images/settings.png)
+
+**Mgmt > Sensors:** the values of connected sensors and the battery, each with a curve over 3 hours, 24 hours or 7 days. The
+curves come from what Home Assistant recorded, so they start on the day you add the device.
 
 ![Sensors](docs/images/sensors.png)
 
-**Channels and regions:** administrators add a channel with the **+** in the chat (open with #, or private with a new or a
-shared key), choose its region and delete it again. The list of regions is in the settings. Keys of channels are never read
-back from the device.
+**Mgmt > Home Assistant** holds the settings of Home Assistant itself: size and rules of its contact list, messages to keep
+and who may use the page.
 
-**Settings** for everyday use: display, sounds, GPS, adverts and message handling.
-
-![Settings](docs/images/settings.png)
-
-**WebUI:** the web interface of the device itself, complete with every page and setting. Home Assistant hands it on, so it
-also works from outside your home network. Only administrators see it. With HA Access = Full you are logged in at once,
-otherwise it asks for the PIN. It counts as a browser: small devices without extra memory pause the rest of the MC-Term
-page while it is open.
-
-![WebUI of the device](docs/images/webui.png)
+![Settings of Home Assistant](docs/images/homeassistant.png)
 
 **On the phone** the page adapts to the small screen:
 
@@ -104,18 +112,18 @@ page while it is open.
 
 ### Who may use the page
 
-At first only administrators see it. **MC-Term > Settings > Who may use this page** opens it for all users, to read only or
+At first only administrators see it. **MC-Term > Mgmt > Home Assistant > Who may use this page** opens it for all users, to read only or
 to read and write. This is set per device and includes direct messages. Settings of the device stay with administrators.
 
 ### On your own dashboard
 
 The page is in the side bar, not in the list of dashboards. To have it on a dashboard: open the dashboard, **Edit > Add
-card**, search for **MC-Term**. Device, first view (chat, contacts, map, sensors, settings, WebUI) and height can be chosen. Users see the
+card**, search for **MC-Term**. Device, first view (contacts, messages, map, Mgmt, sensors) and height can be chosen. Users see the
 content only if the page is open for them, see above. In YAML:
 
 ```yaml
 type: custom:mcterm-card
-view: chat
+view: msgs
 height: 600
 ```
 
@@ -147,19 +155,28 @@ Everything you send goes out over the air: keep automations short and rare, the 
 
 Choose it on the device under **Mgmt > UI > HA Access**:
 
-| HA Access | See values and messages | Send messages, mark read | Change settings, channels and regions, send an advert |
+| HA Access | See values and messages | Send messages, mark read | Change settings, contacts and channels, send an advert, restart |
 |---|---|---|---|
 | Read | yes | no | no |
 | Chat | yes | yes | no |
 | Full (default) | yes | yes | yes |
 
-Radio settings, device name, passwords, keys, WiFi, backups and firmware updates are only in the WebUI, also when you open it
-in Home Assistant.
+These stay on the device and in its own WebUI, on purpose: passwords, PINs and keys (Home Assistant neither stores nor shows
+them), WiFi networks, broker logins, files, backups, firmware installation, logging in to rooms and repeaters, and searching
+for nodes on air.
+
+An older firmware on the device allows fewer settings and does not report heard nodes live. The page then says that it needs
+a newer one.
 
 ## Good to know
 
-- Home Assistant keeps the last 1000 messages per device; change it from 50 to 5000 under **MC-Term > Settings > Messages to
-  keep**. The oldest go first. Messages that arrived while it was off are fetched when it reconnects, as far as the device still has them. Removing the device in Home Assistant deletes this history.
+- **Device off:** everything stays readable, with a note at the top. Sending and changing wait until it is back; nothing is
+  queued.
+- Home Assistant keeps the last 1000 messages per device (50 to 5000). The oldest go first. Messages that arrived while it
+  was off are fetched when it reconnects, as far as the device still has them.
+- Its contact list holds 2000 nodes per device (100 to 20000). You choose the types, the largest distance in hops and how long
+  a silent node stays.
+- Removing the device in Home Assistant deletes its messages and contacts there.
 - It uses one connection of the WebUI. A board without extra memory (Cardputer-Adv, Heltec V3) has no room for both: while its
   WebUI is open in a browser, Home Assistant shows the device as not connected; it reconnects by itself about a minute later.
 - The PIN and the messages travel unencrypted in your network, as with the WebUI. Use it only in a network you trust.

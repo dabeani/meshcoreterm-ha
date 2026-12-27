@@ -11,9 +11,12 @@ import itertools
 import json
 import logging
 import random
+import time
 from typing import Any
 
 import aiohttp
+
+from .mgmt import KEEP_NODE, KEEP_UI, STATUS_SECRET
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,20 +25,6 @@ SECTIONS = ("status", "settings", "channels", "contacts", "messages", "tele")
 # Section a live frame belongs to (every frame is acknowledged, the board counts them).
 FRAME_SECTION = {**{s: s for s in SECTIONS}, "contactsDelta": "contacts"}
 IDLE_TIMEOUT = 15  # the board sends something every few seconds; silent twice = gone (power off, restart)
-
-# The settings section also carries passwords and keys. Only these values are kept, everything else is dropped on
-# arrival and never reaches Home Assistant.
-KEEP_NODE = {
-    "node_name", "freq", "bw", "sf", "cr", "tx_power_dbm", "radio_preset", "duty_cycle_pct", "gps_supported",
-    "gps_available", "gps_enabled", "gps_interval", "advert_loc_policy", "auto_advert_zerohop_hours",
-    "auto_advert_flood_hours", "msg_auto_retry", "msg_auto_reset_path", "tracking_enabled", "tele_refresh_s",
-}  # fmt: skip
-KEEP_UI = {
-    "brightness", "screen_timeout_s", "ui_screen_saver", "ui_light_mode", "ui_quick_help", "ui_batt_pct",
-    "ui_autolock_enabled", "disp_blink_on_msg", "kb_available", "kb_brightness_pct", "kb_blink_on_msg",
-    "sound_available", "sound_boot", "sound_dm", "sound_ch", "sound_ack", "sound_vol", "ch_alert", "map_names",
-    "map_default_follow_me", "ha_access", "scr_w",
-}  # fmt: skip
 
 
 class McTermError(Exception):
@@ -71,6 +60,7 @@ class McTermClient:
         on_delete: Callable[[str, int], None] | None = None,
         on_read: Callable[[str, str], None] | None = None,
         on_auth_failed: Callable[[], None] | None = None,
+        on_heard: Callable[[list[dict[str, Any]]], None] | None = None,
     ) -> None:
         self._session = session
         self.host = host
@@ -80,6 +70,7 @@ class McTermClient:
         self._on_delete = on_delete or (lambda kind, ring: None)
         self._on_read = on_read or (lambda kind, key: None)
         self._on_auth_failed = on_auth_failed or (lambda: None)
+        self._on_heard = on_heard or (lambda nodes: None)
         self._token: str | None = None
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._pending: dict[str, asyncio.Future[dict[str, Any]]] = {}
@@ -96,6 +87,8 @@ class McTermClient:
         self.ui: dict[str, Any] = {}
         self.channels: list[dict[str, Any]] = []
         self.regions: list[str] = []
+        self.blocked: list[dict[str, Any]] = []
+        self.presets: list[list[str]] = []
         self.default_scope = ""
         self.contacts: dict[str, dict[str, Any]] = {}
         self.tele: dict[str, Any] = {}
@@ -110,9 +103,26 @@ class McTermClient:
         """Address of the board's WebUI."""
         return f"http://{self.host}"
 
-    async def new_token(self) -> str:
-        """Log in once more, for the WebUI shown in Home Assistant."""
-        return await self._login()
+    # --- what stays readable while the board is off ----------------------------------------------------------------
+
+    _SAVED = ("status", "node", "ui", "channels", "regions", "default_scope", "blocked", "presets", "contacts", "tele")
+
+    def dump(self) -> dict[str, Any]:
+        """Everything known about the board."""
+        return {key: getattr(self, key) for key in self._SAVED}
+
+    def restore(self, saved: dict[str, Any]) -> None:
+        """Values of the last connection."""
+        for key in self._SAVED:
+            if type(saved.get(key)) is type(getattr(self, key)):
+                setattr(self, key, saved[key])
+
+    async def load_presets(self) -> None:
+        """The list of radio presets of this board."""
+        try:
+            self.presets = (await self.command("radiopresets")).get("presets") or []
+        except McTermError as err:  # firmware without this
+            _LOGGER.debug("%s: radio presets: %s", self.host, err)
 
     # --- session -------------------------------------------------------------------------------------------------
 
@@ -233,6 +243,24 @@ class McTermClient:
         """Wait for the first complete load."""
         await asyncio.wait_for(self.ready.wait(), timeout)
 
+    async def missed(self) -> None:
+        """Nodes the board heard lately and does not keep: what came in while Home Assistant was away."""
+        try:
+            answer = await self.command("discovered", action="list")
+        except McTermError as err:  # firmware without this
+            _LOGGER.debug("%s: heard nodes: %s", self.host, err)
+            return
+        now = time.time()
+        self._on_heard(
+            [
+                {
+                    "pubKey": i.get("pub"), "name": i.get("name"), "type": i.get("type"),
+                    "hops": int(i.get("plen") or 0) & 63, "seen": now - int(i.get("age") or 0),
+                }
+                for i in answer.get("items") or []
+            ]
+        )  # fmt: skip
+
     async def command(self, cmd: str, **fields: Any) -> dict[str, Any]:
         """Run a command and return the board's answer."""
         request_id = f"ha-{next(self._ids)}"
@@ -291,6 +319,8 @@ class McTermClient:
             raise McTermError(code)
         elif event == "msgdel":
             self._on_delete(str(frame.get("kind")), int(frame.get("ring", -1)))
+        elif event == "heard":
+            self._on_heard([{**{k: frame.get(k) for k in ("name", "type", "hops", "gps")}, "pubKey": frame.get("pub"), "seen": time.time()}])
         elif event == "readack":
             self._on_read(str(frame.get("kind")), str(frame.get("key") or ""))
 
@@ -334,7 +364,7 @@ class McTermClient:
 
     def _apply(self, key: str, payload: dict[str, Any], live: bool) -> None:
         if key == "status":
-            self.status.update(payload)
+            self.status.update({k: v for k, v in payload.items() if k not in STATUS_SECRET})
         elif key == "settings":
             self.node.update({k: v for k, v in (payload.get("node") or {}).items() if k in KEEP_NODE})
             self.ui.update({k: v for k, v in (payload.get("ui") or {}).items() if k in KEEP_UI})
@@ -342,6 +372,7 @@ class McTermClient:
             self.channels = [c for c in payload.get("channels", []) if c.get("name")]
             self.regions = [r["name"] for r in payload.get("regions", []) if r.get("name")]
             self.default_scope = str(payload.get("defaultScope") or "")
+            self.blocked = [{"name": str(b.get("n") or ""), "key": str(b.get("k") or "")} for b in payload.get("blocks") or []]
         elif key == "tele":
             self.tele.update(payload)
         elif key == "contacts":

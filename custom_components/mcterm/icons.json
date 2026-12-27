@@ -50,6 +50,9 @@
       },
       "unread": {
         "default": "mdi:email-alert"
+      },
+      "known": {
+        "default": "mdi:account-multiple-plus"
       }
     }
   },

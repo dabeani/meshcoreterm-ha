@@ -12,6 +12,7 @@ from homeassistant.const import CONF_HOST, CONF_PIN
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -24,7 +25,35 @@ from homeassistant.helpers.selector import (
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .client import BrowserFirst, InvalidPin, LinkDisabled, McTermError, probe
-from .const import CONF_KEEP, CONF_SHARE, DEFAULT_KEEP, DOMAIN, KEEP_MAX, KEEP_MIN, SHARE_ADMIN, SHARES
+from .const import (
+    CONF_KEEP,
+    CONF_LOG,
+    CONF_LOG_DAYS,
+    CONF_LOG_HOPS,
+    CONF_LOG_MAX,
+    CONF_LOG_OVERWRITE,
+    CONF_LOG_TYPES,
+    CONF_SHARE,
+    DEFAULT_KEEP,
+    DOMAIN,
+    KEEP_MAX,
+    KEEP_MIN,
+    LOG_DAYS_LIMIT,
+    LOG_HOPS_ANY,
+    LOG_LIMIT,
+    LOG_MIN,
+    LOG_TYPES,
+    SHARE_ADMIN,
+    SHARES,
+)
+from .contacts import log_options
+
+NUMBERS = (CONF_KEEP, CONF_LOG_HOPS, CONF_LOG_MAX, CONF_LOG_DAYS)
+
+
+def _number(low: int, high: int, step: int = 1) -> NumberSelector:
+    return NumberSelector(NumberSelectorConfig(min=low, max=high, step=step, mode=NumberSelectorMode.BOX))
+
 
 PIN = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -143,23 +172,30 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class McTermOptionsFlow(OptionsFlowWithReload):
-    """How many messages are kept, and who may use the page."""
+    """Messages, access and the contact log: what Home Assistant itself does with a board."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The one form."""
         if user_input is not None:
-            return self.async_create_entry(data={**user_input, CONF_KEEP: int(user_input[CONF_KEEP])})
+            return self.async_create_entry(data={k: int(v) if k in NUMBERS else v for k, v in user_input.items()})
         options = self.config_entry.options
+        log = log_options(options)
         return self.async_show_form(
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_KEEP, default=options.get(CONF_KEEP, DEFAULT_KEEP)): NumberSelector(
-                        NumberSelectorConfig(min=KEEP_MIN, max=KEEP_MAX, step=50, mode=NumberSelectorMode.BOX)
-                    ),
+                    vol.Required(CONF_KEEP, default=options.get(CONF_KEEP, DEFAULT_KEEP)): _number(KEEP_MIN, KEEP_MAX, 50),
                     vol.Required(CONF_SHARE, default=options.get(CONF_SHARE, SHARE_ADMIN)): SelectSelector(
                         SelectSelectorConfig(options=SHARES, translation_key="share")
                     ),
+                    vol.Required(CONF_LOG, default=log[CONF_LOG]): BooleanSelector(),
+                    vol.Required(CONF_LOG_TYPES, default=log[CONF_LOG_TYPES]): SelectSelector(
+                        SelectSelectorConfig(options=LOG_TYPES, multiple=True, translation_key="log_types")
+                    ),
+                    vol.Required(CONF_LOG_HOPS, default=log[CONF_LOG_HOPS]): _number(0, LOG_HOPS_ANY),
+                    vol.Required(CONF_LOG_MAX, default=log[CONF_LOG_MAX]): _number(LOG_MIN, LOG_LIMIT),
+                    vol.Required(CONF_LOG_OVERWRITE, default=log[CONF_LOG_OVERWRITE]): BooleanSelector(),
+                    vol.Required(CONF_LOG_DAYS, default=log[CONF_LOG_DAYS]): _number(0, LOG_DAYS_LIMIT),
                 }
             ),
         )

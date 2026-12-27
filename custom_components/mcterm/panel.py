@@ -16,10 +16,21 @@ from homeassistant.loader import async_get_integration
 
 from .const import (
     CONF_KEEP,
+    CONF_LOG,
+    CONF_LOG_DAYS,
+    CONF_LOG_HOPS,
+    CONF_LOG_MAX,
+    CONF_LOG_OVERWRITE,
+    CONF_LOG_TYPES,
     CONF_SHARE,
     DOMAIN,
     KEEP_MAX,
     KEEP_MIN,
+    LOG_DAYS_LIMIT,
+    LOG_HOPS_ANY,
+    LOG_LIMIT,
+    LOG_MIN,
+    LOG_TYPES,
     MAX_TEXT,
     PANEL_URL,
     SHARE_ADMIN,
@@ -27,22 +38,29 @@ from .const import (
     SHARES,
     STATIC_URL,
 )
+from .contacts import log_options
 from .hub import McTermHub
-from .settings import BY_KEY, SETTINGS
-from .webui import async_setup_webui
+from .mgmt import PAGES, ROWS
 
-CONTACT_FIELDS = ("pubKey", "name", "type", "typeText", "favorite", "hops", "advHops", "lastmod", "gps")
+CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "lastmod", "gps", "telemetry")
+ACTIONS = (
+    "reboot", "shutdown", "lock", "play", "advert", "read_all", "clear_all", "gps", "gps_time", "clock", "purge",
+    "favorite", "contact_delete", "block", "unblock",
+)  # fmt: skip
 
 
 async def async_setup_panel(hass: HomeAssistant) -> None:
     """Offer the page and the dashboard card."""
+    folder = Path(__file__).parent
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(STATIC_URL, str(Path(__file__).parent / "www"), cache_headers=False)]
+        [
+            StaticPathConfig(STATIC_URL, str(folder / "www"), cache_headers=False),
+            StaticPathConfig(f"{STATIC_URL}_icon.png", str(folder / "brand" / "icon.png"), cache_headers=True),
+        ]
     )
     frontend.add_extra_js_url(hass, await _module_url(hass))
-    async_setup_webui(hass)
     await async_update_panel(hass)
-    for command in (ws_boards, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_advert, ws_channel, ws_options):
+    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact):
         websocket_api.async_register_command(hass, command)
 
 
@@ -91,16 +109,29 @@ def _hub(
 
 
 @callback
+def _live(hub: McTermHub, admin: bool) -> dict[str, Any]:
+    """What changes all the time."""
+    out = {"name": hub.name, "battery": hub.battery, "volts": hub.client.status.get("battMv"), "position": hub.position, "sensors": hub.sensor_view()}
+    if admin:
+        out["status"] = hub.settings_view()["status"]
+    return out
+
+
+def _contacts(hub: McTermHub) -> list[dict[str, Any]]:
+    return [{k: c.get(k) for k in CONTACT_FIELDS} for c in hub.client.contacts.values()]
+
+
+@callback
 def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[str, Any]:
     client = hub.client
     admin = connection.user.is_admin
     devices = dr.async_entries_for_config_entry(dr.async_get(hub.hass), hub.entry.entry_id)
     return {
         "entry_id": hub.entry.entry_id,
-        "name": hub.name,
         "host": client.host if admin else None,
         "device_id": next((d.id for d in devices), None),
         "connected": hub.connected,
+        "seen_at": hub.seen_at,
         "error": client.last_error,
         "access": hub.access,
         "write": _allowed(hub, connection, write=True),
@@ -108,25 +139,25 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
         "keep": hub.keep,
         "keep_range": [KEEP_MIN, KEEP_MAX],
         "share": hub.share,
-        "battery": hub.battery,
+        "log": {**log_options(hub.entry.options), "size": len(hub.log.rows), "range": [LOG_MIN, LOG_LIMIT], "any": LOG_HOPS_ANY},
         "version": hub.version,
-        "position": hub.position,
         "max_text": MAX_TEXT,
+        "id_bytes": int(client.ui.get("ui_id_bytes") or 0) or int(client.node.get("path_hash_mode") or 0) + 1,
+        "online_idx": client.ui.get("rpt_online_idx", 4),
+        "clock12": bool(client.ui.get("ui_clock_12h")),
+        "date_order": client.ui.get("ui_date_order", 1),
+        "quick": [str(client.node.get(k) or "") for k in ("quick_send_text", "quick_reply1_text", "quick_reply2_text")],
         "channels": [
-            {"name": c["name"], "private": bool(c.get("isPrivate")), "scope": c.get("scope") or "", "active": c.get("effectiveScope") or "", "unscoped": bool(c.get("unscoped"))}
+            {
+                "idx": c["idx"], "name": c["name"], "private": bool(c.get("isPrivate")), "scope": c.get("scope") or "",
+                "active": c.get("effectiveScope") or "", "unscoped": bool(c.get("unscoped")),
+            }
             for c in client.channels
         ],
-        "sensors": hub.sensor_view(),
         "regions": client.regions,
         "default_scope": client.default_scope,
-        "contacts": [{k: c.get(k) for k in CONTACT_FIELDS} for c in client.contacts.values()],
-        "settings": [
-            {
-                "key": s.key, "type": s.type, "label": s.label, "value": s.get(hub), "unit": s.unit,
-                "low": s.low, "high": s.high, "step": s.step, "options": [[k, v] for k, v in s.options.items()],
-            }
-            for s in SETTINGS if admin and s.present(hub)
-        ],
+        "settings": hub.settings_view() if admin else None,
+        **_live(hub, admin),
     }  # fmt: skip
 
 
@@ -134,7 +165,15 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
 @callback
 def ws_boards(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """All boards with channels, contacts and settings."""
-    connection.send_result(msg["id"], [_board(hub, connection) for hub in _hubs(hass) if _allowed(hub, connection)])
+    boards = [{**_board(hub, connection), "contacts": _contacts(hub)} for hub in _hubs(hass) if _allowed(hub, connection)]
+    connection.send_result(msg["id"], boards)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "mcterm/pages"})
+@callback
+def ws_pages(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The Mgmt pages (labels and choices, no values)."""
+    connection.send_result(msg["id"], PAGES)
 
 
 @websocket_api.websocket_command({vol.Required("type"): "mcterm/messages", vol.Required("entry_id"): str})
@@ -144,6 +183,37 @@ async def ws_messages(hass: HomeAssistant, connection: websocket_api.ActiveConne
     hub = _hub(hass, connection, msg["entry_id"])
     rows = sorted(hub.history.values(), key=lambda m: m["when"])
     connection.send_result(msg["id"], [hub.view(m) for m in rows])
+
+
+@websocket_api.websocket_command({vol.Required("type"): "mcterm/known", vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_known(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The contact log of Home Assistant."""
+    connection.send_result(msg["id"], list(_hub(hass, connection, msg["entry_id"]).log.rows.values()))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "mcterm/contact",
+        vol.Required("entry_id"): str,
+        vol.Required("action"): vol.In(("add", "new", "forget")),
+        vol.Required("key"): str,
+        vol.Optional("name", default=""): str,
+        vol.Optional("kind", default=1): vol.In((1, 2, 3, 4)),
+    }
+)
+@websocket_api.async_response
+async def ws_contact(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Put a node of the log on the board, or remove it from the log."""
+    hub = _hub(hass, connection, msg["entry_id"])
+    if msg["action"] == "add":
+        await hub.add_contact(msg["key"])
+    elif msg["action"] == "new":
+        await hub.new_contact(msg["key"], msg["name"], msg["kind"])
+    else:
+        hub.log.forget([msg["key"].lower()])
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({vol.Required("type"): "mcterm/subscribe", vol.Required("entry_id"): str})
@@ -157,10 +227,13 @@ async def ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveConn
         if not _allowed(hub, connection):  # sharing was switched off while the page was open
             return
         if event["type"] == "changed":
-            event = {**event, "board": _board(hub, connection)} if {"channels", "contacts", "settings", "connection"} & set(event["what"]) else {
-                "type": "status", "battery": hub.battery, "position": hub.position, "name": hub.name,
-                "sensors": hub.sensor_view(),
-            }  # fmt: skip
+            what = set(event["what"])
+            if what & {"channels", "settings", "connection"}:
+                event = {**event, "board": _board(hub, connection)}
+            else:
+                event = {**event, "board": _live(hub, connection.user.is_admin)}
+            if what & {"contacts", "connection"}:
+                event["board"]["contacts"] = _contacts(hub)
         connection.send_message(websocket_api.event_message(msg["id"], event))
 
     listeners.add(forward)
@@ -204,26 +277,50 @@ async def ws_read(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     {
         vol.Required("type"): "mcterm/set",
         vol.Required("entry_id"): str,
-        vol.Required("key"): vol.In(BY_KEY),
-        vol.Required("value"): int,
+        vol.Required("path"): vol.In(ROWS),
+        vol.Required("value"): str,
     }
 )
 @websocket_api.async_response
 async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Change a setting."""
-    setting = BY_KEY[msg["key"]]
-    await _hub(hass, connection, msg["entry_id"]).set_value(setting.group, setting.key, msg["value"])
+    await _hub(hass, connection, msg["entry_id"]).set_row(msg["path"], msg["value"])
     connection.send_result(msg["id"])
 
 
 @websocket_api.require_admin
 @websocket_api.websocket_command(
-    {vol.Required("type"): "mcterm/advert", vol.Required("entry_id"): str, vol.Required("flood"): bool}
+    {
+        vol.Required("type"): "mcterm/action",
+        vol.Required("entry_id"): str,
+        vol.Required("name"): vol.In(ACTIONS),
+        vol.Optional("value", default=""): str,
+    }
 )
 @websocket_api.async_response
-async def ws_advert(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
-    """Send the board's advert."""
-    await _hub(hass, connection, msg["entry_id"]).advert(msg["flood"])
+async def ws_action(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """A button of a Mgmt page or of a contact."""
+    await _hub(hass, connection, msg["entry_id"]).action(msg["name"], msg["value"])
+    connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "mcterm/delete",
+        vol.Required("entry_id"): str,
+        vol.Exclusive("message", "what"): str,
+        vol.Exclusive("thread", "what"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Delete a message or a direct conversation, here and on the board."""
+    hub = _hub(hass, connection, msg["entry_id"])
+    if "message" in msg:
+        await hub.delete_message(msg["message"])
+    elif "thread" in msg:
+        await hub.delete_thread(msg["thread"])
     connection.send_result(msg["id"])
 
 
@@ -234,13 +331,19 @@ async def ws_advert(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         vol.Required("entry_id"): str,
         vol.Optional(CONF_KEEP): vol.All(int, vol.Range(min=KEEP_MIN, max=KEEP_MAX)),
         vol.Optional(CONF_SHARE): vol.In(SHARES),
+        vol.Optional(CONF_LOG): bool,
+        vol.Optional(CONF_LOG_TYPES): [vol.In(LOG_TYPES)],
+        vol.Optional(CONF_LOG_HOPS): vol.All(int, vol.Range(min=0, max=LOG_HOPS_ANY)),
+        vol.Optional(CONF_LOG_MAX): vol.All(int, vol.Range(min=LOG_MIN, max=LOG_LIMIT)),
+        vol.Optional(CONF_LOG_OVERWRITE): bool,
+        vol.Optional(CONF_LOG_DAYS): vol.All(int, vol.Range(min=0, max=LOG_DAYS_LIMIT)),
     }
 )
 @websocket_api.async_response
 async def ws_options(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """Change what Home Assistant itself does with a board."""
     hub = _hub(hass, connection, msg["entry_id"])
-    options = {**hub.entry.options, **{k: msg[k] for k in (CONF_KEEP, CONF_SHARE) if k in msg}}
+    options = {**hub.entry.options, **{k: v for k, v in msg.items() if k not in ("id", "type", "entry_id")}}
     hass.config_entries.async_update_entry(hub.entry, options=options)
     hub.options_changed()
     await async_update_panel(hass)

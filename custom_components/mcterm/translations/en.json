@@ -79,6 +79,9 @@
       },
       "started": {
         "name": "Started"
+      },
+      "known": {
+        "name": "Contacts in Home Assistant"
       }
     },
     "button": {
@@ -233,11 +236,21 @@
         "title": "MC-Term",
         "data": {
           "keep_messages": "Messages to keep",
-          "share": "Who may use the MC-Term page"
+          "share": "Who may use the MC-Term page",
+          "log_contacts": "Keep a contact log in Home Assistant",
+          "log_types": "Add these types",
+          "log_hops": "Add up to this many hops",
+          "log_max": "Contacts to keep",
+          "log_overwrite": "Overwrite the oldest when full",
+          "log_days": "Remove if not heard for (days)"
         },
         "data_description": {
           "keep_messages": "Per device. The oldest messages go first; a name keeps its colour as long as one of its messages is kept.",
-          "share": "Direct messages are included. Settings of the device stay with administrators."
+          "share": "Direct messages are included. Settings of the device stay with administrators.",
+          "log_contacts": "Every node the device hears, also those it does not add itself. These settings apply to Home Assistant only, the contact settings of the device stay as they are. Switching it off deletes the log.",
+          "log_hops": "0 = direct only, 64 = no limit. Contacts of the device are always taken over.",
+          "log_overwrite": "Off: a full log takes no new contacts.",
+          "log_days": "0 = never. Contacts of the device stay."
         }
       }
     }
@@ -248,6 +261,14 @@
         "admin": "Administrators only",
         "read": "All users, read only",
         "write": "All users, read and write"
+      }
+    },
+    "log_types": {
+      "options": {
+        "companion": "Companions",
+        "repeater": "Repeaters",
+        "room": "Room servers",
+        "sensor": "Sensors"
       }
     }
   }

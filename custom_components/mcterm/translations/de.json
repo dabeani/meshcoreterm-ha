@@ -79,6 +79,9 @@
       },
       "started": {
         "name": "Gestartet"
+      },
+      "known": {
+        "name": "Kontakte in Home Assistant"
       }
     },
     "button": {
@@ -233,11 +236,21 @@
         "title": "MC-Term",
         "data": {
           "keep_messages": "Nachrichten behalten",
-          "share": "Wer die MC-Term-Seite nutzen darf"
+          "share": "Wer die MC-Term-Seite nutzen darf",
+          "log_contacts": "Kontaktliste in Home Assistant führen",
+          "log_types": "Diese Typen aufnehmen",
+          "log_hops": "Aufnehmen bis zu so vielen Hops",
+          "log_max": "Kontakte behalten",
+          "log_overwrite": "Älteste überschreiben, wenn voll",
+          "log_days": "Entfernen, wenn nicht gehört seit (Tagen)"
         },
         "data_description": {
           "keep_messages": "Je Gerät. Die ältesten Nachrichten fallen zuerst weg; ein Name behält seine Farbe, solange eine seiner Nachrichten da ist.",
-          "share": "Direktnachrichten sind eingeschlossen. Einstellungen des Geräts bleiben bei den Administratoren."
+          "share": "Direktnachrichten sind eingeschlossen. Einstellungen des Geräts bleiben bei den Administratoren.",
+          "log_contacts": "Jeder Knoten, den das Gerät hört, auch solche, die es selbst nicht aufnimmt. Diese Einstellungen gelten nur für Home Assistant, die Kontakt-Einstellungen des Geräts bleiben, wie sie sind. Ausschalten löscht die Liste.",
+          "log_hops": "0 = nur direkte, 64 = ohne Grenze. Kontakte des Geräts werden immer übernommen.",
+          "log_overwrite": "Aus: Eine volle Liste nimmt keine neuen Kontakte auf.",
+          "log_days": "0 = nie. Kontakte des Geräts bleiben."
         }
       }
     }
@@ -248,6 +261,14 @@
         "admin": "Nur Administratoren",
         "read": "Alle Benutzer, nur lesen",
         "write": "Alle Benutzer, lesen und schreiben"
+      }
+    },
+    "log_types": {
+      "options": {
+        "companion": "Companions",
+        "repeater": "Repeater",
+        "room": "Raumserver",
+        "sensor": "Sensoren"
       }
     }
   }

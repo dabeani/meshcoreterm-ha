@@ -60,6 +60,8 @@ SENSORS = (
                  value=lambda h: h.unread),
     McTermSensor(key="contacts", translation_key="contacts", state_class=SensorStateClass.MEASUREMENT,
                  value=lambda h: h.client.status.get("contactCount")),
+    McTermSensor(key="known", translation_key="known", state_class=SensorStateClass.MEASUREMENT,
+                 value=lambda h: len(h.log.rows), present=lambda h: bool(h.log.rows)),
     McTermSensor(key="channels", translation_key="channels", entity_category=DIAGNOSTIC,
                  value=lambda h: h.client.status.get("channelCount")),
     McTermSensor(key="duty", translation_key="duty", native_unit_of_measurement=PERCENTAGE,
