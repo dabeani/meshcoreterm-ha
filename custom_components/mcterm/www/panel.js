@@ -33,6 +33,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .lr{cursor:pointer}.lr:hover{background:#1a2a3f}.lr.new{box-shadow:inset 0 -1px var(--rd)}
 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.lr .nm.w{flex:1}.new .nm{font-weight:700}
 .id{flex:1;min-width:0;color:#93a3c0;font:12px "JetBrains Mono","IBM Plex Mono",Consolas,monospace;overflow:hidden;white-space:nowrap}.no{color:var(--ye);font-size:11px;min-width:28px}
+.lk{width:13px;flex:none;text-align:center;color:var(--ye);font-size:11px}.lr.in{padding-left:22px}.fo,.kk.fo{color:var(--ye)}
 .bgs{display:flex;gap:2px;flex:none;align-items:center;margin-left:auto}
 .b{display:inline-block;padding:0 3px;border-radius:2px;text-align:center;font-size:10px;line-height:16px;border:1px solid #1a2540;background:#0f1520;color:var(--tx);white-space:nowrap}
 .b.t1{background:#000;border-color:#fff}.b.t2{background:#ffa500;border-color:#000;color:#000}.b.t3{background:#00f;border-color:#fff;color:#fff}.b.t4{background:#0f0;border-color:#000;color:#000}
@@ -109,7 +110,7 @@ class McTermPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), sel: null, person: null, page: null, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true, msg: null, trail: [] });
+    Object.assign(this, { tab: "contacts", boards: [], pages: [], history: new Map(), known: new Map(), colors: new Map(), drafts: {}, dirty: new Map(), unfolded: new Set(JSON.parse(localStorage.mctermFolders || "[]")), sel: null, person: null, page: null, list: 0, sort: 0, kinds: new Set(), query: "", limit: FIRST, hours: 24, curves: {}, ids: false, dark: true, msg: null, trail: [] });
   }
   set hass(h) { const first = !this._hass; this._hass = h; if (first) this.start(); }
   set narrow(v) { this._narrow = v; }
@@ -437,6 +438,17 @@ class McTermPanel extends HTMLElement {
   isRoom(key) { return this.board.contacts.some((c) => c.type === 3 && c.pubKey.toLowerCase().startsWith(key)); }
   choose(c) { this.msg = null; this.sel = { kind: c.kind, key: c.key, title: c.title }; this.shown = PAGE; this.mark = [...this.history.values()].filter((m) => this.of(m) && m.unread).sort((a, b) => a.when - b.when)[0]?.id; }
   scopeBadge(c) { return c.unscoped ? badge("sc", "*", "No region: every repeater passes it on") : c.scope ? badge("sc", c.scope, "Region") : c.active ? badge("sc", c.active.replace(/^Def:/, ""), "Default region") : badge("tl", "--", "No region"); }
+  // the channel list in the order of the device: [{ id, name, list }] = folders first, then { id: 0, list } = no folder
+  layout(all) {
+    const left = new Map(all.map((c) => [c.idx, c])), groups = [], none = { id: 0, list: [] };
+    for (const r of this.board.layout || []) {
+      if (r.c == null) { groups.push({ id: r.f, name: r.n, list: [] }); continue; }
+      const c = left.get(r.c);
+      if (c && left.delete(r.c)) (groups.find((g) => g.id === r.f) || none).list.push(c);
+    }
+    none.list.push(...left.values());
+    return [...groups, none];
+  }
   renderList() {
     const turn = (n) => { this.list = (this.list + n + 3) % 3; this.renderMain(); }, name = ["Msgs", "DMs", "Rooms"][this.list], box = div("mc");
     const count = (c) => c.count ? el("span", { className: "b cn", title: "Unread / stored" }, c.unread ? el("b", { textContent: c.unread }) : null, (c.unread ? "/" : "") + c.count) : null;
@@ -444,13 +456,17 @@ class McTermPanel extends HTMLElement {
     let rows;
     if (!this.list) {
       const by = this.threads("channel"), names = new Set(this.board.channels.map((c) => c.name));
-      rows = [...this.board.channels.map((c) => ({ ...(by.get(c.name) || { unread: 0, count: 0 }), ...c, kind: "channel", key: c.name, title: c.name })), ...[...by.values()].filter((c) => !names.has(c.key))]
-        .map((c) => el("button", { type: "button", className: "lr" + (c.unread ? " new" : ""), onclick: open(c) }, el("span", { className: "no", textContent: c.idx == null ? "--" : "#" + c.idx }), c.private ? el("span", { textContent: "🔒", title: "Private channel" }) : null, el("span", { className: "nm w", textContent: c.title }), el("span", { className: "bgs" }, count(c), c.idx == null ? badge("ha", "HA", "No longer on the device") : this.scopeBadge(c))));
+      const own = !!this.board.layout?.length, all = this.board.channels.map((c) => ({ ...(by.get(c.name) || { unread: 0, count: 0 }), ...c, kind: "channel", key: c.name, title: c.name }));
+      const lines = this.layout(all).flatMap((g) => !g.id ? g.list : [{ ...g, unread: g.list.reduce((n, c) => n + c.unread, 0), count: g.list.reduce((n, c) => n + c.count, 0) }, ...(this.unfolded.has(g.id) ? g.list.map((c) => ({ ...c, inside: true })) : [])]);
+      const fold = (id) => () => { this.touched = true; this.unfolded.delete(id) || this.unfolded.add(id); localStorage.mctermFolders = JSON.stringify([...this.unfolded]); this.renderMain(); };
+      rows = [...lines, ...[...by.values()].filter((c) => !names.has(c.key))]
+        .map((c) => c.list ? el("button", { type: "button", className: "lr" + (c.unread ? " new" : ""), onclick: fold(c.id) }, el("span", { className: "lk", textContent: this.unfolded.has(c.id) ? "−" : "+" }), el("span", { className: "nm w fo", textContent: c.name }), el("span", { className: "bgs" }, count(c)))
+          : el("button", { type: "button", className: "lr" + (c.unread ? " new" : "") + (c.inside ? " in" : ""), onclick: open(c) }, own && c.idx != null ? el("span", { className: "lk", textContent: c.private ? "🔒" : "", title: c.private ? "Private channel" : "" }) : el("span", { className: "no", textContent: c.idx == null ? "--" : "#" + c.idx }), !own && c.private ? el("span", { textContent: "🔒", title: "Private channel" }) : null, el("span", { className: "nm w", textContent: c.title }), el("span", { className: "bgs" }, count(c), c.idx == null ? badge("ha", "HA", "No longer on the device") : this.scopeBadge(c))));
     } else rows = [...this.threads("dm").values()].filter((c) => this.isRoom(c.key) === (this.list === 2)).sort((a, b) => b.when - a.when)
         .map((c, i) => el("button", { type: "button", className: "lr" + (c.unread ? " new" : ""), onclick: open(c) }, el("span", { className: "no", textContent: "#" + i }), el("span", { className: "nm w", style: "color:" + this.tint(c.title), textContent: c.title }), el("span", { className: "bgs" }, badge("ag", span(Math.max(0, now() - c.when))), count(c))));
     box.append(...(rows.length ? rows : [div("emp", ["No channels", "No DM threads", "No room threads"][this.list])]));
     const unread = [...this.history.values()].some((m) => m.unread), top = this.main.querySelector(".mc")?.scrollTop;
-    this.main.replaceChildren(div("hdr", btn("◀", () => turn(-1), "", { ariaLabel: "Previous list" }), el("span", { className: "htl", textContent: name + " " + rows.length }), unread && this.canWrite ? btn("Read all", () => this.act("read", { kind: "all" })) : null,
+    this.main.replaceChildren(div("hdr", btn("◀", () => turn(-1), "", { ariaLabel: "Previous list" }), el("span", { className: "htl", textContent: name + " " + (this.list ? rows.length : this.board.channels.length) }), unread && this.canWrite ? btn("Read all", () => this.act("read", { kind: "all" })) : null,
       !this.list && this.board.admin ? btn("+ Add", () => this.addChannel(), "", { disabled: !this.canEdit, title: this.canEdit ? "" : this.why }) : null, btn("▶", () => turn(1), "", { ariaLabel: "Next list" })), box);
     if (top) box.scrollTop = top;
   }
@@ -785,12 +801,22 @@ class McTermPanel extends HTMLElement {
   }
   channelRows() {
     const b = this.board, off = { disabled: !this.canEdit }, region = el("input", { maxLength: 23, placeholder: "scope name", ariaLabel: "Scope name", ...off });
-    return [this.line("Channel", btn("Add / Join", () => this.addChannel(), "p", off)), div("sh", "Scopes"),
+    return [this.line("Channel", btn("Add / Join", () => this.addChannel(), "p", off)), ...this.folderRows(off), div("sh", "Scopes"),
       this.line("Add Scope", region, btn("Add", async () => { if (region.value.trim() && (await this.act("channel", { action: "region_add", name: region.value.trim() }, "Scope added"))) region.value = ""; }, "p", off)),
       this.line("Default Scope", el("span", { className: "kv", textContent: b.default_scope || "None" }), btn("Set", () => this.pickScope(null), "", off)),
       ...b.regions.map((r, i) => this.line(String(i), el("span", { className: "kv", textContent: r }), btn("Del", () => this.confirm("Delete scope", `Delete scope ${r}? Channels that use it get the default scope.`, "Delete", () => this.act("channel", { action: "region_delete", name: r }, "Scope deleted")), "r", off))),
       div("sh", "Joined"), ...b.channels.map((c) => this.line("#" + c.idx, el("span", { className: "kv", textContent: (c.private ? "🔒 " : "") + c.name }), btn(c.unscoped ? "Unscoped" : c.scope || "Def", () => this.pickScope(c), "", off), btn("Del", () => this.confirm("Delete channel", `Delete ${c.name} with all its messages, on the device and in Home Assistant?`, "Delete", () => this.act("channel", { action: "delete", name: c.name }, "Channel deleted")), "r", off))),
       div("hlp", "Channel keys are neither stored nor shown in Home Assistant. Share a channel from the device or its own WebUI.")];
+  }
+  folderRows(off) {
+    if (!this.board.layout?.length) return [];   // older firmware
+    const groups = this.layout(this.board.channels), folders = groups.filter((g) => g.id), fresh = el("input", { maxLength: 24, placeholder: "folder name", ariaLabel: "Folder name", ...off });
+    const go = (o, done) => this.act("channel", o, done), ud = (o, i, n) => [btn("▲", () => go({ ...o, up: true }), "", { title: "Up", disabled: off.disabled || !i }), btn("▼", () => go({ ...o, up: false }), "", { title: "Down", disabled: off.disabled || i === n - 1 })];
+    const rename = (g) => { const name = el("input", { maxLength: 24, value: g.name, ariaLabel: "Folder name" }), box = this.dialog("Folder name", name, div("row", btn("Cancel", () => box.remove()), btn("Save", async () => { if (name.value.trim() && (await go({ action: "folder_rename", folder: g.id, title: name.value.trim() }, "Saved"))) box.remove(); }, "p"))); name.focus(); };
+    const head = (g) => { const row = this.line(g.name, el("span", { className: "kv" }), ...ud({ action: "folder_move", folder: g.id }, folders.indexOf(g), folders.length), btn("Rename", () => rename(g), "", off), btn("Del", () => this.confirm("Delete folder", `Delete folder ${g.name}? Its channels stay.`, "Delete", () => go({ action: "folder_delete", folder: g.id }, "Folder deleted")), "r", off)); row.firstChild.classList.add("fo"); return row; };
+    const chan = (g) => (c, i) => this.line((g.id ? "\u2003" : "") + (c.private ? "🔒 " : "") + c.name, folders.length ? el("select", { title: "Folder", ariaLabel: "Folder of " + c.name, ...off, onchange: (e) => go({ action: "folder_set", name: c.name, folder: +e.target.value }) }, ...[{ id: 0, name: "No folder" }, ...folders].map((f) => el("option", { value: f.id, textContent: f.name, selected: f.id === g.id }))) : null, ...ud({ action: "order", name: c.name }, i, g.list.length));
+    return [div("sh", "Folders"), this.line("Add Folder", fresh, btn("Add", async () => { if (fresh.value.trim() && (await go({ action: "folder_add", title: fresh.value.trim() }, "Folder added"))) fresh.value = ""; }, "p", off)),
+      ...groups.flatMap((g) => [...(g.id ? [head(g)] : []), ...g.list.map(chan(g))])];
   }
   haRows() {
     const b = this.board, log = b.log, save = (o) => this.act("options", o, "Saved").then(() => this.page === "ha" && this.fillPage({ id: "ha" }));

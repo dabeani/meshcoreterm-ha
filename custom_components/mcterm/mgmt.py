@@ -242,6 +242,7 @@ PAGES: list[dict[str, Any]] = [
         sw("node.msg_auto_retry", "Auto Retry"), sw("node.msg_auto_reset_path", "Auto Reset Path"),
         sw("node.msg_mark_delivered_fast", "Mark Delivered Faster"), sw("node.multi_acks", "Direct Message Acks"),
         sw("node.msg_reply_scope", "Reply With Scope"),
+        sw("ui.app_marks_read", "Read by App", unit="messages a connected phone app receives count as read"),
         sel("ui.ch_alert", "Channel Alerts", [[0, "All"], [1, "@Me only"], [2, "Off"]]),
         act("Mark All Read", ["Read", "read_all", "", ""]),
         act("Clear All Msgs", ["Empty", "clear_all", "", "r", "Remove all channel and direct messages from the memory of the device? Home Assistant keeps its own copy."]),

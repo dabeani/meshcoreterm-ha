@@ -37,6 +37,7 @@ from .const import (
     DOMAIN,
     EVENT_MESSAGE,
     MAX_NAME,
+    MAX_FOLDER,
     MAX_REGION,
     MAX_TEXT,
     SHARE_ADMIN,
@@ -785,6 +786,22 @@ class McTermHub:
         await self._channel_command("sf_set", idx=channel["idx"], sf=sf)
         channel["sf"] = sf
         self._changed({"channels"})
+
+    async def edit_layout(self, action: str, name: str, folder: int, up: bool, title: str) -> None:
+        """Folders and order of the channel list, as in the device's Mgmt > Channels > Folders."""
+        fields: dict[str, Any] = {}
+        if action in ("folder_add", "folder_rename"):
+            title = title.strip()
+            if not title or len(title.encode()) > MAX_FOLDER:
+                raise ServiceValidationError(f"The folder name needs 1 to {MAX_FOLDER} characters")
+            fields["name"] = title
+        if action in ("folder_set", "order"):
+            fields["idx"] = self._channel(name)["idx"]
+        if action in ("folder_move", "order"):
+            fields["dir"] = -1 if up else 1
+        if action not in ("folder_add", "order"):
+            fields["folder"] = folder
+        await self._channel_command(action, **fields)
 
     async def add_region(self, region: str) -> None:
         """Add a region to the board's list."""

@@ -48,6 +48,8 @@ ACTIONS = (
     "favorite", "clear_path", "contact_delete", "block", "unblock",
 )  # fmt: skip
 
+LAYOUT = ("folder_add", "folder_rename", "folder_delete", "folder_move", "folder_set", "order")
+
 
 async def async_setup_panel(hass: HomeAssistant) -> None:
     """Offer the page and the dashboard card."""
@@ -155,6 +157,7 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
             }
             for c in client.channels
         ],
+        "layout": client.layout,
         "sfs": hub.sfs,
         "regions": client.regions,
         "default_scope": client.default_scope,
@@ -366,11 +369,14 @@ async def ws_alarm(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     {
         vol.Required("type"): "mcterm/channel",
         vol.Required("entry_id"): str,
-        vol.Required("action"): vol.In(("add", "delete", "scope", "sf", "region_add", "region_delete")),
+        vol.Required("action"): vol.In(("add", "delete", "scope", "sf", "region_add", "region_delete", *LAYOUT)),
         vol.Optional("name", default=""): str,
         vol.Optional("key", default=""): str,
         vol.Optional("scope", default=""): str,
         vol.Optional("sf", default=0): vol.All(int, vol.Range(min=0, max=255)),
+        vol.Optional("folder", default=0): vol.All(int, vol.Range(min=0, max=10)),
+        vol.Optional("up", default=False): bool,
+        vol.Optional("title", default=""): str,
     }
 )
 @websocket_api.async_response
@@ -391,4 +397,6 @@ async def ws_channel(hass: HomeAssistant, connection: websocket_api.ActiveConnec
             await hub.add_region(msg["name"])
         case "region_delete":
             await hub.delete_region(msg["name"])
+        case action if action in LAYOUT:
+            await hub.edit_layout(action, msg["name"], msg["folder"], msg["up"], msg["title"])
     connection.send_result(msg["id"], result)

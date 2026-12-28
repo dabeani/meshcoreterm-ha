@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tag and manifest must have the same version
         run: test "$GITHUB_REF_NAME" = "v$(jq -r .version custom_components/mcterm/manifest.json)"
       - name: Create the release

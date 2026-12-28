@@ -88,6 +88,7 @@ class McTermClient:
         self.node: dict[str, Any] = {}
         self.ui: dict[str, Any] = {}
         self.channels: list[dict[str, Any]] = []
+        self.layout: list[dict[str, Any]] = []  # folders and order of the channel list; empty = the firmware has none
         self.regions: list[str] = []
         self.blocked: list[dict[str, Any]] = []
         self.presets: list[list[str]] = []
@@ -107,7 +108,7 @@ class McTermClient:
 
     # --- what stays readable while the board is off ----------------------------------------------------------------
 
-    _SAVED = ("status", "node", "ui", "channels", "regions", "default_scope", "blocked", "presets", "contacts", "tele")
+    _SAVED = ("status", "node", "ui", "channels", "layout", "regions", "default_scope", "blocked", "presets", "contacts", "tele")
 
     def dump(self) -> dict[str, Any]:
         """Everything known about the board."""
@@ -374,6 +375,7 @@ class McTermClient:
             self.ui.update({k: v for k, v in (payload.get("ui") or {}).items() if k in KEEP_UI})
         elif key == "channels":
             self.channels = [c for c in payload.get("channels", []) if c.get("name")]
+            self.layout = [r for r in payload.get("layout") or [] if isinstance(r, dict)]
             self.regions = [r["name"] for r in payload.get("regions", []) if r.get("name")]
             self.default_scope = str(payload.get("defaultScope") or "")
             self.blocked = [{"name": str(b.get("n") or ""), "key": str(b.get("k") or "")} for b in payload.get("blocks") or []]

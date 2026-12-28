@@ -86,6 +86,9 @@ asks first and tells you what happens if the list of the device is full.
 person. **RPL** answers somebody, **Scope** sets the region of a channel. Administrators add channels with **+ Add** (open with
 #, or private with a new or a shared key) and delete them again.
 
+Channels can sit in folders and in your own order: tap a folder to open or close it, and arrange them in **Mgmt > Channels >
+Folders**. This shows once the MC-Term firmware on your device has folders.
+
 The newest message stands at the bottom. **Mgmt > Messages > Newest Messages** puts it at the top. With the current MC-Term firmware the setting
 is stored on the device and also applies there; with an older one it applies in Home Assistant only.
 
