@@ -43,6 +43,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .b.ag{color:var(--mu);background:#0b1018}.b.ag.on{color:#000;background:#2fbf71;border-color:var(--gn)}.b.ag.no2{color:#fff;background:var(--rd);border-color:var(--rd)}.b.cn{background:#000;border-color:#fff}.b.cn b{color:#ff4040}
 .b.sel{opacity:.3;cursor:pointer;line-height:20px;padding:0 6px}.b.sel.on{opacity:1}
 .kk{flex:none;width:150px;color:var(--mu);font-size:12px;overflow-wrap:anywhere}.kr.in .kk{width:135px}.kc{flex:1;min-width:0;display:flex;align-items:center;gap:6px;max-width:760px;flex-wrap:wrap}.kv{overflow-wrap:anywhere;font-size:12px}.u{color:var(--mu);font-size:12px}
+.kc select:has(option.on:checked){background:#1b3a6d!important}.kc select:has(option.off:checked){background:#484848!important}.kc option{background:#0b1018}
 .kc input:not([type=checkbox]):not([type=range]),.kc select,.kc textarea,.sr input,.dlg input,.dlg select{flex:1;min-width:60px;background:#0b1018;border:1px solid var(--ln);border-radius:3px;padding:3px 6px;font-size:12px;min-height:25px}
 .kc textarea{min-height:48px;resize:vertical}.kc input[type=range]{flex:1;accent-color:var(--ac)}option{background:var(--pn);color:var(--tx)}
 .kr.dirty{box-shadow:inset 3px 0 0 #e6a23c}.kr.dirty .kk{color:#e6a23c}.kc label{display:flex;gap:5px;align-items:center;white-space:nowrap}.pick{flex-direction:column;align-items:flex-start!important;max-height:190px;overflow-y:auto;flex-wrap:nowrap!important}
@@ -86,6 +87,7 @@ const el = (tag, props = {}, ...kids) => {
 };
 const btn = (text, onclick, cls = "", more = {}) => el("button", { type: "button", className: "btn " + cls, textContent: text, onclick, ...more });
 const div = (cls, ...kids) => el("div", { className: cls }, ...kids);
+const STATE = { Enabled: "on", Disabled: "off" };   // look of a switch, see .kc select in the style
 const badge = (cls, text, title) => el("span", { className: "b " + cls, textContent: text, title });
 // Arrow and folder, closed or open
 const folderIcon = (open) => el("span", { className: "fi", innerHTML: `<svg viewBox="0 0 30 16" fill="#c8ced8" stroke="#c8ced8" stroke-linejoin="round" aria-hidden="true">${open
@@ -142,7 +144,7 @@ class McTermPanel extends HTMLElement {
     this.shadowRoot.append(el("link", { rel: "stylesheet", href: "/mcterm_static/leaflet.css" }), el("style", { textContent: CSS }), this.app);
     // Reading on a wall display is not reading: messages are marked as read only after somebody used the page.
     // A row that is drawn again between press and release loses the click: changes wait until the button or finger is up.
-    this.shadowRoot.addEventListener("pointerdown", () => { this.held = []; clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 5000); }, true);
+    this.shadowRoot.addEventListener("pointerdown", () => { this.held ??= []; clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 5000); }, true);
     this.shadowRoot.addEventListener("pointerdown", () => { if (!this.touched) { this.touched = true; this.markRead(); } });
     await this.load();
   }
@@ -192,9 +194,17 @@ class McTermPanel extends HTMLElement {
   }
   async act(type, data, done) { try { await this.ws(type, { entry_id: this.entry, ...data }); if (done) this.note(done); return true; } catch (e) { this.note(e, true); return false; } }
   dialog(title, ...kids) {
-    const box = div("ov", div("dlg", el("h2", { textContent: title }), ...kids));
-    box.onclick = (e) => { if (e.target === box) box.remove(); }; box.onkeydown = (e) => { if (e.key === "Escape") box.remove(); };
-    this.app.append(box); return box;
+    const box = div("ov", el("div", { className: "dlg", role: "dialog", ariaModal: "true", ariaLabel: title || "Choose", tabIndex: -1 }, el("h2", { textContent: title }), ...kids));
+    const before = this.shadowRoot.activeElement, remove = box.remove.bind(box);
+    box.remove = () => { remove(); before?.focus?.(); };
+    box.onclick = (e) => { if (e.target === box) box.remove(); };
+    box.onkeydown = (e) => {
+      if (e.key === "Escape") return box.remove();
+      if (e.key !== "Tab") return;
+      const all = [...box.querySelectorAll("button,input,select,textarea,a[href]")].filter((x) => !x.disabled), at = all.indexOf(this.shadowRoot.activeElement);
+      if (all.length && (e.shiftKey ? at <= 0 : at === all.length - 1)) { e.preventDefault(); all.at(e.shiftKey ? -1 : 0).focus(); }
+    };
+    this.app.append(box); (box.querySelector("input,select,textarea") || box.firstChild).focus(); return box;
   }
   confirm(title, text, yes, run) {
     const box = this.dialog(title, el("p", { textContent: text }), div("row", btn("Cancel", () => box.remove()), btn(yes, () => { box.remove(); run(); }, "r")));
@@ -590,7 +600,7 @@ class McTermPanel extends HTMLElement {
       if (d !== day) { out.push(div("sep", this.stamp(m.when).split(" ")[0])); day = d; }
       if (m.id === this.mark && !up) out.push(div("sep fresh", "New messages"));
       const mine = m.out, way = mine ? (m.flood ? badge("F", "F", "Sent by flood") : null) : hops == null ? null : hops ? badge("H", hops + "H", hops + " hops") : m.flood ? badge("F", "F", "Flood, heard directly") : badge("D", "D", "Direct");
-      out.push(el("div", { mid: m.id, className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : ""), onclick: (e) => { if (!e.target.closest("button,a,.who") && !String(this.shadowRoot.getSelection?.() || getSelection())) { this.at = this.atEnd(60) ? null : box.scrollTop; this.msg = m.id; this.renderMain(); } } },
+      out.push(el("div", { mid: m.id, tabIndex: 0, onkeydown: (e) => { if (e.key === "Enter" && e.target === e.currentTarget) e.currentTarget.click(); }, className: "msg" + (m.unread ? " un" : "") + (!mine && m.text.includes(self) ? " me" : ""), onclick: (e) => { if (!e.target.closest("button,a,.who") && !String(this.shadowRoot.getSelection?.() || getSelection())) { this.at = this.atEnd(60) ? null : box.scrollTop; this.msg = m.id; this.renderMain(); } } },
         el("span", { className: "acts" }, dm ? null : badge("sc", (m.scope || "*").replace(/^#/, ""), !m.scope ? "Sent without scope (all repeaters)" : m.scope === "?" ? "Sent with a scope this device does not know" : "Sent with scope " + m.scope), m.sf ? badge("sf", this.sfName(m.sf), (mine ? "Sent on " : "Received on ") + this.sfText(m.sf)) : null, way,
           this.canEdit ? btn("Del", () => this.remove(m), "r", { title: "Delete message" }) : null, !mine && m.sender && this.canWrite ? btn("RPL", () => this.mention(m.sender, m), "p", { title: "Reply to sender" }) : null, ...(this.canWrite ? [1, 2].map((n) => btn("Q" + n, () => this.quick(m, n), "", { title: "Quick reply " + n })) : [])),
         el("span", { className: "tm", textContent: this.stamp(m.when) }), m.sender ? this.name(m) : null,
@@ -731,7 +741,7 @@ class McTermPanel extends HTMLElement {
     const path = r.g + "." + r.k, stored = this.shownValue(r, this.value(path)), value = this.dirty.has(path) ? this.dirty.get(path) : stored, off = !this.mayEdit();
     const line = this.line(r.l), box = line.querySelector(".kc");
     const set = (v, redraw) => { v = String(v); v === stored ? this.dirty.delete(path) : this.dirty.set(path, v); line.classList.toggle("dirty", this.dirty.has(path)); this.saveState(); if (redraw && this.pages.some((x) => x.rows.some((y) => (y.n || "").includes(path)))) { const top = this.rows.scrollTop; this.fillPage(this.tiles().find((t) => t.id === this.page)); this.rows.scrollTop = top; } };
-    const drop = (list) => { if (!list.some(([v]) => String(v) === value)) list = [[value, value === "" ? "--" : value], ...list]; return el("select", { disabled: off, ariaLabel: r.l, onchange: (e) => set(e.target.value, true) }, ...list.map(([v, t, no]) => el("option", { value: v, textContent: t, disabled: !!no, selected: String(v) === value }))); };
+    const drop = (list) => { if (!list.some(([v]) => String(v) === value)) list = [[value, value === "" ? "--" : value], ...list]; return el("select", { disabled: off, ariaLabel: r.l, onchange: (e) => set(e.target.value, true) }, ...list.map(([v, t, no]) => el("option", { value: v, textContent: t, className: STATE[t] || "", disabled: !!no, selected: String(v) === value }))); };
     const picks = (items, join) => { box.classList.add("pick"); const on = new Set(items.filter((i) => i.on).map((i) => i.v)); return items.length ? items.map((i) => el("label", {}, el("input", { type: "checkbox", checked: i.on, disabled: off, onchange: (e) => { e.target.checked ? on.add(i.v) : on.delete(i.v); set(join([...on])); } }), i.l)) : [el("span", { className: "u", textContent: "Nothing to pick yet" })]; };
     if (r.t === "sel") box.append(drop(r.o));
     else if (r.t === "advsf") box.append(drop(this.advertSfs(value)));
@@ -839,7 +849,7 @@ class McTermPanel extends HTMLElement {
   }
   haRows() {
     const b = this.board, log = b.log, save = (o) => this.act("options", o, "Saved").then(() => this.page === "ha" && this.fillPage({ id: "ha" }));
-    const drop = (value, list, on) => el("select", { onchange: (e) => on(e.target.value) }, ...list.map(([v, t]) => el("option", { value: v, textContent: t, selected: String(v) === String(value) })));
+    const drop = (value, list, on) => el("select", { onchange: (e) => on(e.target.value) }, ...list.map(([v, t]) => el("option", { value: v, textContent: t, className: STATE[t] || "", selected: String(v) === String(value) })));
     const yes = (on, key) => drop(on ? 1 : 0, [[0, "Disabled"], [1, "Enabled"]], (v) => save({ [key]: v === "1" }));
     const num = (value, low, high, key) => el("input", { type: "number", min: low, max: high, value, onchange: (e) => { if (e.target.value !== "" && e.target.checkValidity()) save({ [key]: Math.round(+e.target.value) }); else { this.note(`${low} to ${high}`, true); e.target.value = value; } } });
     const types = ["companion", "repeater", "room", "sensor"], most = Math.max(10, log.log_hops < log.any ? log.log_hops : 0);

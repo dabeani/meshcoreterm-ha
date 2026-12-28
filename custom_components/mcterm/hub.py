@@ -18,12 +18,13 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.storage import Store
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util, slugify
 
 from .alarm import Alarm
 from .client import CommandError, McTermClient, McTermError
 from .contacts import ContactLog
+from .store import LazyStore
 from .mgmt import ROWS, calibration, check, shown
 from .const import (
     ACCESS_CHAT,
@@ -62,6 +63,10 @@ def _hashes(path: Any, encoded: Any) -> list[str]:
     return [path[i : i + size] for i in range(0, min(len(path), size * (encoded & 63)), size)] if 0 < encoded < 255 else []
 
 
+def _ident(*parts: str) -> str:
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:16]
+
+
 def _rssi(raw: dict[str, Any]) -> int | None:
     """Signal strength; channel messages have it in their route text only."""
     value = raw.get("rssi")
@@ -96,11 +101,11 @@ class McTermHub:
         )
         self.last_message: dict[str, Any] | None = None
         self.boot_time = None
-        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
-        self._state: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.device")
-        self._state_due = False
+        self._store = LazyStore(hass, f"{DOMAIN}.{entry.entry_id}", self._data, 20)
+        self._state = LazyStore(hass, f"{DOMAIN}.{entry.entry_id}.device", self._state_data, 300)
         self.seen_at: float | None = None  # last contact with the board
         self._first_load = False
+        self._missed: list[dict[str, Any]] = []  # new messages of the running load, reported when it is complete
         self._on_board: set[str] = set()  # messages the board listed in the running load
         self.current: set[str] = set()  # messages the board holds since the connection was made
         self._task: asyncio.Task[None] | None = None
@@ -115,6 +120,7 @@ class McTermHub:
             on_auth_failed=lambda: entry.async_start_reauth(hass),
             on_heard=self._heard,
             on_radio=lambda sending: self.push({"type": "radio", "sending": sending}),
+            board=entry.unique_id or "",
         )
         self.alarm = Alarm(hass, self)
         self.log = ContactLog(hass, entry.entry_id, lambda: entry.options, self._contact_on_board, self.push)
@@ -122,8 +128,11 @@ class McTermHub:
     # --- life cycle ----------------------------------------------------------------------------------------------
 
     async def start(self) -> None:
-        """Load the history and connect. A board that is off now is picked up as soon as it answers."""
-        stored = await self._store.async_load()
+        """Load the history and connect. A board that is off now is picked up as soon as it answers.
+
+        Automations run only when Home Assistant has started: messages reported before that would be lost for them.
+        """
+        stored = await self._store.load()
         self._first_load = stored is None
         for message in (stored or {}).get("messages", []):
             self.history[message["id"]] = message
@@ -131,10 +140,14 @@ class McTermHub:
         self._cut = (stored or {}).get("cut", 0)
         self._trim()
         await self.log.load()
-        if saved := await self._state.async_load():
+        if saved := await self._state.load():
             self.client.restore(saved.get("device") or {})
             self.seen_at = saved.get("seen")
-        self._task = self.entry.async_create_background_task(self.hass, self.client.run(), f"mcterm {self.client.host}")
+        self.entry.async_on_unload(async_at_started(self.hass, self._connect))
+
+    @callback
+    def _connect(self, hass: HomeAssistant) -> None:
+        self._task = self.entry.async_create_background_task(hass, self.client.run(), f"mcterm {self.client.host}")
 
     async def stop(self) -> None:
         """Log out and save."""
@@ -145,28 +158,22 @@ class McTermHub:
         if self._task:
             self._task.cancel()
             await asyncio.gather(self._task, return_exceptions=True)
-        await self._store.async_save(self._data())
-        await self.log.save_now()
+        await self._store.save_now()
+        await self.log.store.save_now()
         if self.client.status:
-            await self._state.async_save(self._state_data())
+            await self._state.save_now()
 
     async def remove_store(self) -> None:
         """The board was removed from Home Assistant: its history goes too."""
-        await self._store.async_remove()
-        await self._state.async_remove()
-        await self.log.remove()
+        for store in (self._store, self._state, self.log.store):
+            await store.remove()
 
     @callback
     def _data(self) -> dict[str, Any]:
         return {"messages": list(self.history.values()), "colors": self.colors, "cut": self._cut}
 
     @callback
-    def _save(self) -> None:
-        self._store.async_delay_save(self._data, 20)
-
-    @callback
     def _state_data(self) -> dict[str, Any]:
-        self._state_due = False
         if self.connected:
             self.seen_at = dt_util.utcnow().timestamp()
         return {"device": self.client.dump(), "seen": self.seen_at}
@@ -264,8 +271,7 @@ class McTermHub:
         if "connection" in what:
             if self.connected:
                 # Unread is the board's word: what it no longer holds cannot be read there any more.
-                for message in self.history.values():
-                    message["unread"] = message["unread"] and message["id"] in self._on_board
+                self._set_read([m for m in self.history.values() if m["unread"] and m["id"] not in self._on_board])
                 self._first_load = False
                 self.seen_at = None
                 self.log.trim()  # too old meanwhile
@@ -286,11 +292,13 @@ class McTermHub:
             self._update_device()
         if "settings" in what and self.connected and CONF_NEWEST_TOP in self.entry.options and "msg_newest_top" in self.client.ui:
             self.entry.async_create_background_task(self.hass, self._hand_over_newest_top(), f"mcterm {self.client.host} order")
-        if not self._state_due and {"settings", "channels", "contacts", "connection"} & what and status:
-            self._state_due = True  # once per five minutes: a later call would push the write back for ever
-            self._state.async_delay_save(self._state_data, 300)
+        if {"settings", "channels", "contacts", "connection"} & what and status:
+            self._state.changed()
         async_dispatcher_send(self.hass, self.signal, what)
         self.push({"type": "changed", "what": sorted(what)})
+        if self.connected and self._missed:  # after the signal: the entities are available again
+            missed, self._missed = self._missed, []
+            self._report(missed)
 
     async def _after_connect(self) -> None:
         """What the board does not send by itself."""
@@ -351,9 +359,10 @@ class McTermHub:
         return next((c for p, c in self.client.contacts.items() if p.lower().startswith(prefix.lower())), None)
 
     def _convert(self, raw: dict[str, Any]) -> dict[str, Any]:
-        """Board message -> history entry. The id is built from the content: ring numbers restart with the board."""
+        """Board message -> history entry. The id is built from what the board stored: ring numbers restart with the
+        board, and names of contacts and of the board itself can change."""
         direct = raw.get("kind") == "dm"
-        text = str(raw.get("text") or "")
+        text = stored = str(raw.get("text") or "")
         sender = str(raw.get("sender") or "")
         delivery = str(raw.get("delivery") or "")
         if direct:
@@ -371,9 +380,16 @@ class McTermHub:
             unread = not out and delivery == "Unread"
             text = text.removeprefix(f"{sender}: ") if sender else text
         when = int(raw.get("when") or raw.get("sent") or 0)
-        ident = "|".join((str(raw.get("kind")), key, str(raw.get("sent") or when), "out" if out else sender, text))
+        sent = str(raw.get("sent") or when)
+        ident = _ident(str(raw.get("kind")), key, sent, "out" if direct and out else "", stored)
+        # Up to 0.7.3 the id had the names in it: a message saved then keeps its place under the new id.
+        if old := self.history.pop(_ident(str(raw.get("kind")), key, sent, "out" if out else sender, text), None):
+            self.history[ident] = {**old, "id": ident}
+            self.push({"type": "deleted", "ids": [old["id"]]})
+        if (old := self.history.get(ident)) and old["out"] and not out:  # sent under an earlier name of the board
+            out, unread, sender = True, False, old["sender"]
         return {
-            "id": hashlib.sha1(ident.encode()).hexdigest()[:16],
+            "id": ident,
             "kind": "dm" if direct else "channel",
             "key": key,
             "title": title,
@@ -450,7 +466,7 @@ class McTermHub:
         """The limit or the access was changed in Home Assistant."""
         self._trim()
         self.log.trim()
-        self._save()
+        self._store.changed()
         self._changed({"settings", "contacts"})
 
     @callback
@@ -470,13 +486,21 @@ class McTermHub:
             return
         self._sign_of_life(fresh + changed)
         self._trim()
-        self._save()
+        self._store.changed()
         self.push({"type": "messages", "messages": [self.view(m) for m in fresh + changed if m["id"] in self.history]})
         # The very first load brings the board's old messages: history, not news. Later loads (after a connection loss
         # or a restart) bring what was missed meanwhile, and that is reported.
         if self._first_load:
             return
-        for message in sorted(fresh, key=lambda m: m["when"]):
+        if self.connected:
+            self._report(fresh)
+        else:
+            self._missed += fresh
+
+    @callback
+    def _report(self, messages: list[dict[str, Any]]) -> None:
+        """Tell automations, the Message entity and the alarm about received messages."""
+        for message in sorted(messages, key=lambda m: m["when"]):
             if message["out"]:
                 continue
             self.last_message = message
@@ -511,7 +535,7 @@ class McTermHub:
             gone = max(hits, key=lambda m: m["when"])
             del self.history[gone["id"]]
             self._update_colors()
-            self._save()
+            self._store.changed()
             self.push({"type": "deleted", "ids": [gone["id"]]})
 
     @callback
@@ -525,12 +549,17 @@ class McTermHub:
                 or (kind == m["kind"] and (key == m["key"] or (kind == "dm" and key.lower().startswith(m["key"]))))
             )
         ]
+        self._set_read(rows)
+        if rows:
+            async_dispatcher_send(self.hass, self.signal, {"messages"})
+
+    @callback
+    def _set_read(self, rows: list[dict[str, Any]]) -> None:
         for message in rows:
             message["unread"] = False
         if rows:
-            self._save()
+            self._store.changed()
             self.push({"type": "messages", "messages": [self.view(m) for m in rows]})
-            async_dispatcher_send(self.hass, self.signal, {"messages"})
 
     @callback
     def push(self, event: dict[str, Any]) -> None:
@@ -722,19 +751,25 @@ class McTermHub:
 
     async def delete_thread(self, key: str) -> None:
         """Delete a direct conversation, here and on the board."""
-        if self.connected and (contact := self._contact_by_prefix(key)):
+        idents = [i for i, m in self.history.items() if m["kind"] == "dm" and m["key"] == key]
+        contact = self._contact_by_prefix(key)
+        if self.connected and contact is None:  # the board finds a conversation by its contact: without one, singly
+            for ident in idents:
+                await self.delete_message(ident)
+            return
+        if self.connected and contact:
             try:
                 await self._newer_command("message", action="delete_thread", pub=contact["pubKey"])
             except HomeAssistantError as err:
                 if "Thread not found" not in str(err):
                     raise
-        self._forget_messages([i for i, m in self.history.items() if m["kind"] == "dm" and m["key"] == key])
+        self._forget_messages(idents)
 
     @callback
     def _forget_messages(self, idents: list[str]) -> None:
         gone = [i for i in idents if self.history.pop(i, None)]
         self._update_colors()
-        self._save()
+        self._store.changed()
         self.push({"type": "deleted", "ids": gone})
 
     async def set_value(self, group: str, key: str, value: Any) -> None:
@@ -793,7 +828,7 @@ class McTermHub:
         for ident in gone:
             del self.history[ident]
         self._update_colors()
-        self._save()
+        self._store.changed()
         self.push({"type": "deleted", "ids": gone})
 
     async def set_scope(self, name: str, scope: str) -> None:

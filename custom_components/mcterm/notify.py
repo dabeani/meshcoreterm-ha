@@ -9,7 +9,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import slugify
 
-from .const import ACCESS_CHAT, DOMAIN
+from .const import ACCESS_CHAT
 from .entity import McTermEntity
 from .hub import McTermConfigEntry, McTermHub
 
@@ -26,13 +26,13 @@ async def async_setup_entry(
     def discover(what: set[str] | None = None) -> None:
         if not hub.connected:
             return
-        now = {c["name"] for c in hub.client.channels}
-        for name in known - now:  # deleted on the board: its entity goes too
-            known.discard(name)
-            if entity_id := registry.async_get_entity_id("notify", DOMAIN, McTermChannelNotify(hub, name).unique_id or ""):
-                registry.async_remove(entity_id)
-        names = [c["name"] for c in hub.client.channels if c["name"] not in known]
-        if names:
+        now = {c["name"]: McTermChannelNotify(hub, c["name"]).unique_id for c in hub.client.channels}
+        # Deleted on the board, also while Home Assistant was away: its entity goes too.
+        for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if entity.domain == "notify" and entity.unique_id not in now.values():
+                registry.async_remove(entity.entity_id)
+        known.intersection_update(now)
+        if names := [name for name in now if name not in known]:
             known.update(names)
             async_add_entities(McTermChannelNotify(hub, name) for name in names)
 

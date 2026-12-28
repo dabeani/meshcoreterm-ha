@@ -7,7 +7,6 @@ import time
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.storage import Store
 
 from .const import (
     CONF_LOG,
@@ -21,6 +20,7 @@ from .const import (
     LOG_HOPS_ANY,
     LOG_TYPES,
 )
+from .store import LazyStore
 
 DAY = 86400
 
@@ -52,23 +52,11 @@ class ContactLog:
         self._options = options
         self._on_board = on_board
         self._push = push
-        self._store: Store[dict[str, Any]] = Store(hass, 1, f"{DOMAIN}.{entry_id}.contacts")
+        self.store = LazyStore(hass, f"{DOMAIN}.{entry_id}.contacts", lambda: {"contacts": list(self.rows.values())}, 60)
 
     async def load(self) -> None:
         """Read what was saved."""
-        self.rows = {row["pubKey"]: row for row in ((await self._store.async_load()) or {}).get("contacts", [])}
-
-    async def save_now(self) -> None:
-        """Home Assistant or the entry stops."""
-        await self._store.async_save(self._data())
-
-    async def remove(self) -> None:
-        """The board was removed from Home Assistant."""
-        await self._store.async_remove()
-
-    @callback
-    def _data(self) -> dict[str, Any]:
-        return {"contacts": list(self.rows.values())}
+        self.rows = {row["pubKey"]: row for row in ((await self.store.load()) or {}).get("contacts", [])}
 
     @callback
     def seen(self, heard: Iterable[dict[str, Any]], listed: bool = False) -> None:
@@ -111,7 +99,7 @@ class ContactLog:
         if new:
             self.trim()
         self._push({"type": "known", "rows": [self.rows[k] for k in changed if k in self.rows]})
-        self._store.async_delay_save(self._data, 60)
+        self.store.changed()
 
     @callback
     def trim(self) -> None:
@@ -136,4 +124,4 @@ class ContactLog:
         gone = [k for k in keys if self.rows.pop(k, None)]
         if gone:
             self._push({"type": "forgotten", "keys": gone})
-            self._store.async_delay_save(self._data, 60)
+            self.store.changed()

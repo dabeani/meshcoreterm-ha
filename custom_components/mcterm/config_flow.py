@@ -55,6 +55,11 @@ def _number(low: int, high: int, step: int = 1) -> NumberSelector:
     return NumberSelector(NumberSelectorConfig(min=low, max=high, step=step, mode=NumberSelectorMode.BOX))
 
 
+def _address(typed: str) -> str:
+    """The address as it is used: "http://" and a slash at the end are often copied with it."""
+    return typed.strip().removeprefix("http://").rstrip("/")
+
+
 PIN = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
@@ -115,7 +120,7 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
         """Add by address."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            host = user_input[CONF_HOST].strip().removeprefix("http://").rstrip("/")
+            host = _address(user_input[CONF_HOST])
             if info := await self._check(host, user_input[CONF_PIN], errors):
                 return await self._create(info, host, user_input[CONF_PIN])
         return self.async_show_form(
@@ -142,7 +147,9 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
         """Ask for the new PIN."""
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
-        if user_input is not None and await self._check(entry.data[CONF_HOST], user_input[CONF_PIN], errors):
+        if user_input is not None and (info := await self._check(entry.data[CONF_HOST], user_input[CONF_PIN], errors)):
+            await self.async_set_unique_id(info["id"], raise_on_progress=False)
+            self._abort_if_unique_id_mismatch(reason="other_board")
             return self.async_update_reload_and_abort(entry, data_updates=user_input)
         return self.async_show_form(
             step_id="reauth_confirm",
@@ -155,9 +162,9 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
         """New address or PIN for a known board."""
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
-        if user_input is not None and (
-            info := await self._check(user_input[CONF_HOST].strip(), user_input[CONF_PIN], errors)
-        ):
+        if user_input is not None:
+            user_input = {**user_input, CONF_HOST: _address(user_input[CONF_HOST])}
+        if user_input is not None and (info := await self._check(user_input[CONF_HOST], user_input[CONF_PIN], errors)):
             await self.async_set_unique_id(info["id"], raise_on_progress=False)
             self._abort_if_unique_id_mismatch(reason="other_board")
             return self.async_update_reload_and_abort(entry, data_updates=user_input)

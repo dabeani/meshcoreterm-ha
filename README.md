@@ -73,7 +73,7 @@ list: the badge **HA** at the right marks those only Home Assistant has, all oth
 ![Contact list](docs/images/contacts.png)
 
 **Last heard** is the last sign of life of any kind: an advert, a message, an answer, and for repeaters and rooms also a message
-they passed on. A repeater or room that was not heard at all for the time set on the device (**Rpt Online**) turns red. If several
+they passed on. A repeater or room that was not heard at all for the time set on the device (**Repeater Online**) turns red. If several
 of your repeaters fit the short ID in a path, none of them is counted.
 
 A click opens a contact with its key, path, position and distance. From here you write to it, mark it as a favourite, block
@@ -149,6 +149,8 @@ and who may use the page.
 
 At first only administrators see it. **MC-Term > Mgmt > Home Assistant > Who may use this page** opens it for all users, to read only or
 to read and write. This is set per device and includes direct messages. Settings of the device stay with administrators.
+This choice is for the page only: like every entity, "Message" can be seen by all users of Home Assistant, with the text of the
+last message, direct messages included. Disable the entity if you do not want that.
 
 ### On your own dashboard
 
@@ -235,7 +237,7 @@ Choose it on the device under **Mgmt > UI > HA Access**:
 | Full (default) | yes | yes | yes |
 
 These stay on the device and in its own WebUI, on purpose: passwords, PINs and keys (Home Assistant neither stores nor shows
-them), WiFi networks, broker logins, files, backups, firmware installation, logging in to rooms and repeaters, and searching
+them), WiFi networks, broker logins, files, backups, installing a firmware by hand, logging in to rooms and repeaters, and searching
 for nodes on air.
 
 Home Assistant only offers what the firmware on the device supports. Functions of a newer firmware, such as channel folders,

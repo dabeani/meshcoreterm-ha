@@ -39,6 +39,10 @@ class LinkDisabled(McTermError):
     """Home Assistant is switched off on the board."""
 
 
+class WrongBoard(McTermError):
+    """Another board answers at the address."""
+
+
 class BrowserFirst(McTermError):
     """A small board has room for a browser or Home Assistant, not for both."""
 
@@ -62,6 +66,7 @@ class McTermClient:
         on_auth_failed: Callable[[], None] | None = None,
         on_heard: Callable[[list[dict[str, Any]]], None] | None = None,
         on_radio: Callable[[bool], None] | None = None,
+        board: str = "",
     ) -> None:
         self._session = session
         self.host = host
@@ -73,6 +78,7 @@ class McTermClient:
         self._on_auth_failed = on_auth_failed or (lambda: None)
         self._on_heard = on_heard or (lambda nodes: None)
         self._on_radio = on_radio or (lambda sending: None)
+        self._board = board  # hardware id that must answer; empty = any
         self._token: str | None = None
         self._ws: aiohttp.ClientWebSocketResponse | None = None
         self._pending: dict[str, asyncio.Future[dict[str, Any]]] = {}
@@ -309,6 +315,9 @@ class McTermClient:
             )
         elif event == "authenticated":
             self.hardware_id = str(frame.get("hw") or "")
+            if self._board and self.hardware_id != self._board:
+                self._token = None
+                raise WrongBoard("Another device answers at this address")
             self._waiting = list(SECTIONS)
             await self._sync_next()
         elif event in ("session_error", "auth_err"):
