@@ -24,7 +24,7 @@ from homeassistant.util import dt as dt_util, slugify
 from .alarm import Alarm
 from .client import CommandError, McTermClient, McTermError
 from .contacts import ContactLog
-from .mgmt import ROWS, check, shown
+from .mgmt import ROWS, calibration, check, shown
 from .const import (
     ACCESS_CHAT,
     ACCESS_FULL,
@@ -251,7 +251,8 @@ class McTermHub:
             rows.append(row("battery", "Battery", self.battery, "%", 0))
             rows.append(row("battery_voltage", "Battery voltage", int(self.client.status["battMv"]) / 1000, "V", 2))
         info = [[str(i.get("k") or ""), str(i.get("v") or "")] for i in self.client.tele.get("info") or []]
-        return {"rows": rows, "info": info}
+        calibrate, values = calibration(self.client.tele)
+        return {"rows": rows, "info": info, "calibrate": calibrate, "values": values}
 
     @property
     def unread(self) -> int:
@@ -596,11 +597,18 @@ class McTermHub:
 
     async def set_row(self, path: str, value: str) -> None:
         """Change a setting from a Mgmt page."""
+        own = {f"{r['g']}.{r['k']}": r for r in calibration(self.client.tele)[0] if "k" in r}
+        row = ROWS.get(path) or own.get(path)
+        if row is None:
+            raise ServiceValidationError("Unknown setting")
         try:
-            wire = check(path, value)
+            wire = check(row, value)
         except ValueError as err:
             raise ServiceValidationError(str(err)) from err
         group, key = path.split(".")
+        if path in own:
+            await self._calibrate(key, wire)
+            return
         if group == "ha":  # belongs to Home Assistant: works without the board
             self.alarm.set(key, wire)
             self._changed({"settings"})
@@ -625,6 +633,23 @@ class McTermHub:
         else:
             target[key] = float(wire) if ROWS[path]["t"] == "num" and "." in wire else int(wire) if wire.lstrip("-").isdecimal() and ROWS[path]["t"] not in ("text", "area") else wire
         self._changed({"settings"})
+
+    async def _calibrate(self, key: str, wire: str) -> None:
+        """Offset ("sensor_offset:<sensor>:<reading>") or measuring range of a sensor. Shown at once, like set_row."""
+        name, _, place = key.partition(":")
+        await self._newer_command("set", g="ui", k=name, v=f"{place}:{wire}" if place else wire)
+        sensors = self.client.tele["sensors"]
+        if place:
+            index, quantity = map(int, place.split(":"))
+            digits = int(self.client.tele["sensor_q"][quantity].get("d") or 0)
+            for reading in sensors[index]["r"]:
+                if reading["q"] == quantity:
+                    reading["o"] = round(float(wire) * 10**digits)
+        else:
+            for sensor in sensors:
+                if "rng" in sensor:
+                    sensor["rng"] = int(wire)
+        self._changed({"tele", "settings"})
 
     def settings_view(self) -> dict[str, Any]:
         """Values of the Mgmt pages."""

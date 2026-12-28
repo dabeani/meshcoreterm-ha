@@ -280,6 +280,7 @@ PAGES: list[dict[str, Any]] = [
         num("ui.cov_parked_min", "Parked every", 0, 1440, unit="min"), sw("ui.cov_discover", "Discover"),
         num("ui.cov_discover_m", "Discover every", 100, 5000, unit="m", needs="ui.cov_discover"),
         num("ui.cov_discover_s", "Discover at most every", 15, 3600, unit="s", needs="ui.cov_discover"),
+        sel("ui.cov_types", "Send", [["all", "All"], ["notext", "All except text messages"], ["advert", "Adverts only"]]),
         sw("ui.cov_tls_verify", "TLS verify"), sel("ui.cov_two_conn", "Two connections", [[0, "No (one per broker)"], [1, "Allowed"]]),
         hint("The server and its login are set on the device or in its own WebUI."),
     ]},
@@ -311,7 +312,7 @@ PAGES: list[dict[str, Any]] = [
         sel("node.gps_baud", "Baud", [[v, str(v)] for v in (4800, 9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600)], "node.gps_supported !node.gps_autobaud"),
         head("Your position"),
         num("node.manual_lat", "Manual Lat", -90, 90, 0.000001), num("node.manual_lon", "Manual Lon", -180, 180, 0.000001),
-        num("node.manual_alt", "Manual Alt", -500, 9000, 0.1, "m"), sel("node.advert_loc_policy", "Advert Location", LOCATION),
+        num("node.manual_alt", "Manual Alt", -500, 12000, 0.1, "m"), sel("node.advert_loc_policy", "Advert Location", LOCATION),
         act("GPS Actions", ["Restart GPS", "gps", "restart", "y", "Restart the receiver?"], ["Restore Defaults", "gps", "defaults", "", "Restore the GPS defaults?"],
             ["Clear Loc", "gps", "clearloc", "r", "Clear the manual position?"]),
         head("Position Tracking", TRACK), *_tracking(TRACK),
@@ -368,9 +369,35 @@ KEEP_NODE, KEEP_UI = _kept("node"), _kept("ui")
 STATUS_SECRET = frozenset({"operations"})  # diagnostics nobody needs here
 
 
-def check(path: str, value: str) -> str:
+def calibration(tele: dict[str, Any]) -> tuple[list[Row], dict[str, Any]]:
+    """The rows for the sensors a device has (page Sensors) and their values: measuring range and offsets."""
+    rows: list[Row] = []
+    values: dict[str, Any] = {}
+    ranges = [[i, str(label)] for i, label in enumerate(tele.get("ina219_ranges") or [])]
+    quantities = tele.get("sensor_q") or []
+    for index, sensor in enumerate(tele.get("sensors") or []):
+        address = int(sensor.get("addr") or 0)
+        rows.append(head(str(sensor.get("name") or "") + (f" @0x{address:02X}" if address else "")))
+        if "rng" in sensor and ranges:
+            rows.append(sel("ui.ina219_range", "Range", ranges))
+            values["ui.ina219_range"] = sensor["rng"]
+        if not sensor.get("r"):
+            rows.append(hint("No adjustable readings"))
+        for reading in sensor.get("r") or []:
+            if not 0 <= int(reading["q"]) < len(quantities):
+                continue
+            quantity = quantities[reading["q"]]
+            digits = int(quantity.get("d") or 0)
+            limit, path = quantity["l"] / 10**digits, f"ui.sensor_offset:{index}:{reading['q']}"
+            unit = "°C" if quantity["u"] == "C" else quantity["u"]
+            rows.append(num(path, f"{quantity['n']} {reading['v']:.{digits}f} {unit}", -limit, limit, 0.1, f"{unit}, offset"))
+            values[path] = reading["o"] / 10**digits
+    return ([head("Calibration"), *rows] if values else []), values
+
+
+def check(row: Row, value: str) -> str:
     """The value as the device takes it; ValueError with a text for the user if it cannot be right."""
-    row = ROWS[path]
+    path = f"{row['g']}.{row['k']}"
     kind, value = row["t"], str(value)
     if any(ord(c) < 32 and not (c == "\n" and kind in ("area", "names")) for c in value):
         raise ValueError(f"{row['l']}: characters that are not allowed")

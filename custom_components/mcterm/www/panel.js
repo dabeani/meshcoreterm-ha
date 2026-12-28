@@ -657,7 +657,7 @@ class McTermPanel extends HTMLElement {
   }
 
   // --- Mgmt ---
-  value(path) { const [g, k] = path.split("."); return this.board.settings?.[g]?.[k]; }
+  value(path) { const [g, k] = path.split("."); return this.board.settings?.[g]?.[k] ?? this.board.sensors.values[path]; }
   needs(text) {  // "a.b" is on, "!a.b" is off, "a.b=3" has this value, "?a.b" the device knows the setting
     return String(text || "").split(" ").filter(Boolean).every((part) => { if (part[0] === "?") return this.value(part.slice(1)) != null; const not = part[0] === "!", [path, want] = part.replace("!", "").split("="), v = this.dirty.has(path) ? this.dirty.get(path) : this.value(path); return not !== (want == null ? !["", "0", "false", "null", "undefined"].includes(String(v)) : String(+v) === want); });
   }
@@ -852,7 +852,7 @@ class McTermPanel extends HTMLElement {
   // --- sensors: values from the device, curves from what Home Assistant recorded ---
   sensorRows() {
     this.sens = div("cards"); this.spans = [3, 24, 168].map((h) => btn(h < 100 ? h + " h" : "7 d", () => { this.hours = h; this.fillCurves(true); }));
-    return [div("leg", ...this.spans, "recorded by Home Assistant"), this.sens, ...this.board.sensors.info.map(([k, v]) => this.line(k, el("span", { className: "kv", textContent: v })))];
+    return [div("leg", ...this.spans, "recorded by Home Assistant"), this.sens, ...this.board.sensors.info.map(([k, v]) => this.line(k, el("span", { className: "kv", textContent: v }))), ...(this.board.admin ? this.board.sensors.calibrate.map((r) => this.row(r)) : [])];
   }
   async loadCurves() {
     const ids = this.board.sensors.rows.map((x) => x.entity).filter(Boolean), hours = this.hours, end = Date.now(); let start = end - hours * 36e5;

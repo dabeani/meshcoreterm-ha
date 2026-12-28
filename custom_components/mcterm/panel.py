@@ -40,7 +40,7 @@ from .const import (
 )
 from .contacts import log_options
 from .hub import McTermHub
-from .mgmt import PAGES, ROWS
+from .mgmt import PAGES
 
 CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "advEnc", "advPath", "lastmod", "gps", "telemetry", "rcli")
 ACTIONS = (
@@ -283,7 +283,7 @@ async def ws_read(hass: HomeAssistant, connection: websocket_api.ActiveConnectio
     {
         vol.Required("type"): "mcterm/set",
         vol.Required("entry_id"): str,
-        vol.Required("path"): vol.In(ROWS),
+        vol.Required("path"): str,
         vol.Required("value"): str,
     }
 )
