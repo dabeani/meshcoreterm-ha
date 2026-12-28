@@ -609,6 +609,8 @@ class McTermHub:
             self._keep_newest_top(wire == "1")
             self._changed({"settings"})
             return
+        if self.connected and key not in self.settings_view()[group]:
+            raise HomeAssistantError(f"{self.name}: the firmware on the device does not have this setting")
         await self._newer_command("set", g=group, k=key, v=wire)
         target = self.client.node if group == "node" else self.client.ui
         # Shown at once; the device sends its own list a moment later. Values it stores in another form wait for that.

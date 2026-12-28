@@ -661,9 +661,23 @@ class McTermPanel extends HTMLElement {
   needs(text) {  // "a.b" is on, "!a.b" is off, "a.b=3" has this value, "?a.b" the device knows the setting
     return String(text || "").split(" ").filter(Boolean).every((part) => { if (part[0] === "?") return this.value(part.slice(1)) != null; const not = part[0] === "!", [path, want] = part.replace("!", "").split("="), v = this.dirty.has(path) ? this.dirty.get(path) : this.value(path); return not !== (want == null ? !["", "0", "false", "null", "undefined"].includes(String(v)) : String(+v) === want); });
   }
+  // Only what this device has: a setting that its firmware does not send is not offered (older firmware, other board).
+  has(row) {
+    if (row.hide || !this.needs(row.n)) return false;
+    return !row.k || row.g === "ha" || this.value(row.g + "." + row.k) != null;
+  }
+  // The rows to show, without headings that have nothing below them.
+  rowsOf(page) {
+    const isHead = (row) => !row || row.t === "head";
+    return page.rows.filter((row) => this.has(row)).filter((row, i, all) => !isHead(row) || !isHead(all[i + 1]));
+  }
+  // A page with its own content (no rows in the table), or one with something to read or change.
+  hasPage(page) {
+    return this.needs(page.n) && (!page.rows.length || this.rowsOf(page).some((row) => row.t !== "head" && row.t !== "hint"));
+  }
   open(id) { this.leave(() => { this.page = id; this.renderMain(); }); }
   tiles() {
-    const list = this.pages.filter((p) => p.id === "sensors" || (this.board.admin && this.needs(p.n)));
+    const list = this.pages.filter((p) => p.id === "sensors" || (this.board.admin && this.hasPage(p)));
     if (this.board.admin) list.splice(list.findIndex((p) => p.id === "ha_alarm"), 0, { id: "ha", title: "Home Assistant", sub: "Contact list, messages to keep, access", group: "Home Assistant" });
     return list;
   }
@@ -675,7 +689,7 @@ class McTermPanel extends HTMLElement {
     const tiles = this.tiles(), at = tiles.findIndex((t) => t.id === this.page), page = tiles[at];
     if (!page) { this.page = null; return this.renderMgmt(); }
     const step = (n) => btn(n < 0 ? "◀" : "▶", () => this.open(tiles[at + n].id), "", { disabled: !tiles[at + n], ariaLabel: n < 0 ? "Previous page" : "Next page" });
-    this.save = btn("Save", () => this.saveAll(), "p", { disabled: true, hidden: !(page.rows || []).some((r) => r.k && !r.hide) });
+    this.save = btn("Save", () => this.saveAll(), "p", { disabled: true, hidden: !(page.rows || []).some((r) => r.k && this.has(r)) });
     this.rows = div("mc");
     this.main.replaceChildren(div("hdr", btn("▦", () => this.open(null), "", { ariaLabel: "Overview", title: "Overview" }), step(-1), el("span", { className: "htl mid", textContent: page.title }), this.save, step(1)), this.rows);
     this.fillPage(page);
@@ -694,7 +708,7 @@ class McTermPanel extends HTMLElement {
   }
   line(label, ...kids) { return div("kr", el("div", { className: "kk", textContent: label }), div("kc", ...kids)); }
   fillPage(page) {
-    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? page.rows.filter((r) => !r.hide && this.needs(r.n)).map((r) => this.row(r)) : [];
+    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? this.rowsOf(page).map((r) => this.row(r)) : [];
     const more = page.id === "contacts" ? [div("sh", "Blocked"), ...(this.board.settings.blocked.length ? this.board.settings.blocked.map((b) => this.line(b.name || b.key, btn("Unblock", () => this.act("action", { name: "unblock", value: b.key + " " + b.name }, "Unblocked"), "", { disabled: !this.canEdit }))) : [div("emp", "Nobody is blocked")])] : [];
     const note = !mine && page.id !== "sensors" && page.id !== "ha_alarm" && !this.canEdit ? [div("hlp", this.why + ": values can be read, not changed.")] : [];
     this.rows.replaceChildren(...note, ...own, ...rows, ...more); this.saveState();

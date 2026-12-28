@@ -87,7 +87,7 @@ person. **RPL** answers somebody, **Scope** sets the region of a channel. Admini
 #, or private with a new or a shared key) and delete them again.
 
 Channels can sit in folders and in your own order: tap a folder to open or close it, and arrange them in **Mgmt > Channels >
-Folders**. This shows once the MC-Term firmware on your device has folders.
+Folders**. This needs a firmware with folders; until then the section is not shown.
 
 The newest message stands at the bottom. **Mgmt > Messages > Newest Messages** puts it at the top. With the current MC-Term firmware the setting
 is stored on the device and also applies there; with an older one it applies in Home Assistant only.
@@ -238,8 +238,8 @@ These stay on the device and in its own WebUI, on purpose: passwords, PINs and k
 them), WiFi networks, broker logins, files, backups, firmware installation, logging in to rooms and repeaters, and searching
 for nodes on air.
 
-An older firmware on the device allows fewer settings and does not report heard nodes live. The page then says that it needs
-a newer one.
+Home Assistant only offers what the firmware on the device supports. Functions of a newer firmware, such as channel folders,
+appear by themselves after the device is updated.
 
 ## Good to know
 

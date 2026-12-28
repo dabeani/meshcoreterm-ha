@@ -371,6 +371,8 @@ class McTermClient:
         if key == "status":
             self.status.update({k: v for k, v in payload.items() if k not in STATUS_SECRET})
         elif key == "settings":
+            if not live and payload.get("node") and payload.get("ui"):  # the whole list: what the firmware no longer has goes
+                self.node, self.ui = {}, {}
             self.node.update({k: v for k, v in (payload.get("node") or {}).items() if k in KEEP_NODE})
             self.ui.update({k: v for k, v in (payload.get("ui") or {}).items() if k in KEEP_UI})
         elif key == "channels":

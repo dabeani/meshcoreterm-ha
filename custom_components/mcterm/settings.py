@@ -98,7 +98,7 @@ class McTermSettingEntity(McTermEntity):
 
     @property
     def available(self) -> bool:
-        return super().available and self.hub.access >= ACCESS_FULL
+        return super().available and self.hub.access >= ACCESS_FULL and self.setting.present(self.hub)
 
     async def write(self, value: Any) -> None:
         """Change it on the board."""
