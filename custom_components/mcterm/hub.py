@@ -911,6 +911,11 @@ class McTermHub:
         if action == "set" and (contact := self.client.contacts.get(key)):
             contact["fo"] = folder
             self._changed({"contacts"})
+        if action == "delete":  # a new folder may get the same number
+            for contact in self.client.contacts.values():
+                if contact.get("fo") == folder:
+                    contact["fo"] = 0
+            self._changed({"contacts"})
         return answer.get("folder")
 
     async def stats(self) -> dict[str, Any]:
