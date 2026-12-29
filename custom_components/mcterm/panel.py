@@ -15,6 +15,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.loader import async_get_integration
 
 from .const import (
+    ACTIVITIES,
+    CONF_ACTIVITY,
     CONF_KEEP,
     CONF_LOG,
     CONF_LOG_DAYS,
@@ -42,10 +44,11 @@ from .contacts import log_options
 from .hub import McTermHub
 from .mgmt import PAGES
 
-CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "advEnc", "advPath", "lastmod", "gps", "telemetry", "rcli")
+CONTACT_FIELDS = ("pubKey", "name", "type", "favorite", "hops", "advHops", "path", "advEnc", "advPath", "lastmod", "gps", "telemetry", "rcli", "advSf", "fo")
 ACTIONS = (
     "reboot", "shutdown", "lock", "play", "advert", "read_all", "clear_all", "gps", "gps_time", "clock", "purge",
-    "favorite", "clear_path", "contact_delete", "block", "unblock",
+    "favorite", "clear_path", "contact_delete", "block", "unblock", "set_path", "tperm", "rcli", "trace", "findpath",
+    "usepath", "zeroping", "contact_sf", "discover", "regions", "lock_preview", "channels24", "update",
 )  # fmt: skip
 
 LAYOUT = ("folder_add", "folder_rename", "folder_delete", "folder_move", "folder_set", "order")
@@ -62,7 +65,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     )
     frontend.add_extra_js_url(hass, await _module_url(hass))
     await async_update_panel(hass)
-    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact, ws_alarm):
+    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact, ws_alarm, ws_folder, ws_trace, ws_read_out):
         websocket_api.async_register_command(hass, command)
 
 
@@ -116,6 +119,7 @@ def _live(hub: McTermHub, admin: bool) -> dict[str, Any]:
     out = {"name": hub.name, "battery": hub.battery, "volts": hub.client.status.get("battMv"), "position": hub.position, "sensors": hub.sensor_view(), "alarm": hub.alarm.active}
     if admin:
         out["status"] = hub.settings_view()["status"]
+        out["results"] = hub.client.tools
     return out
 
 
@@ -141,10 +145,11 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
         "keep": hub.keep,
         "keep_range": [KEEP_MIN, KEEP_MAX],
         "share": hub.share,
+        "activity": hub.activity,
         "log": {**log_options(hub.entry.options), "size": len(hub.log.rows), "range": [LOG_MIN, LOG_LIMIT], "any": LOG_HOPS_ANY},
         "version": hub.version,
         "max_text": MAX_TEXT,
-        "id_bytes": int(client.ui.get("ui_id_bytes") or 0) or int(client.node.get("path_hash_mode") or 0) + 1,
+        "id_bytes": hub.id_bytes,
         "online_idx": client.ui.get("rpt_online_idx", 4),
         "clock12": bool(client.ui.get("ui_clock_12h")),
         "newest_top": hub.newest_top,
@@ -158,6 +163,9 @@ def _board(hub: McTermHub, connection: websocket_api.ActiveConnection) -> dict[s
             for c in client.channels
         ],
         "layout": client.layout,
+        "folders": client.folders,
+        "folders_page": bool(client.ui.get("ct_folder_view")),
+        "tools": "ct_folder_view" in client.ui,  # the firmware takes contact folders, path tools and updates from here
         "sfs": hub.sfs,
         "regions": client.regions,
         "default_scope": client.default_scope,
@@ -301,13 +309,62 @@ async def ws_set(hass: HomeAssistant, connection: websocket_api.ActiveConnection
         vol.Required("entry_id"): str,
         vol.Required("name"): vol.In(ACTIONS),
         vol.Optional("value", default=""): str,
+        vol.Optional("extra", default=""): str,
     }
 )
 @websocket_api.async_response
 async def ws_action(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
     """A button of a Mgmt page or of a contact."""
-    await _hub(hass, connection, msg["entry_id"]).action(msg["name"], msg["value"])
+    result = await _hub(hass, connection, msg["entry_id"]).action(msg["name"], msg["value"], msg["extra"])
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "mcterm/folder",
+        vol.Required("entry_id"): str,
+        vol.Required("action"): vol.In(("add", "rename", "delete", "move", "set")),
+        vol.Optional("folder", default=0): vol.All(int, vol.Range(min=0, max=10)),
+        vol.Optional("name", default=""): str,
+        vol.Optional("up", default=False): bool,
+        vol.Optional("key", default=""): str,
+    }
+)
+@websocket_api.async_response
+async def ws_folder(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Contact folders; the answer to "add" is the number of the new folder."""
+    hub = _hub(hass, connection, msg["entry_id"])
+    result = await hub.edit_contact_folder(msg["action"], msg["folder"], msg["name"], msg["up"], msg["key"])
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "mcterm/trace",
+        vol.Required("entry_id"): str,
+        vol.Required("keys"): vol.All([vol.Match(r"^[0-9a-fA-F]{64}$")], vol.Length(min=1, max=8)),
+        vol.Optional("back", default=True): bool,
+        vol.Optional("force", default=False): bool,
+    }
+)
+@websocket_api.async_response
+async def ws_trace(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """Trace along repeaters picked in order."""
+    await _hub(hass, connection, msg["entry_id"]).trace_route(msg["keys"], msg["back"], msg["force"])
     connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {vol.Required("type"): "mcterm/read_out", vol.Required("entry_id"): str, vol.Required("what"): vol.In(("stats", "log"))}
+)
+@websocket_api.async_response
+async def ws_read_out(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The counters or the packet log, asked from the device now."""
+    hub = _hub(hass, connection, msg["entry_id"])
+    connection.send_result(msg["id"], await (hub.stats() if msg["what"] == "stats" else hub.packet_log()))
 
 
 @websocket_api.require_admin
@@ -337,6 +394,7 @@ async def ws_delete(hass: HomeAssistant, connection: websocket_api.ActiveConnect
         vol.Required("entry_id"): str,
         vol.Optional(CONF_KEEP): vol.All(int, vol.Range(min=KEEP_MIN, max=KEEP_MAX)),
         vol.Optional(CONF_SHARE): vol.In(SHARES),
+        vol.Optional(CONF_ACTIVITY): [vol.In(ACTIVITIES)],
         vol.Optional(CONF_LOG): bool,
         vol.Optional(CONF_LOG_TYPES): [vol.In(LOG_TYPES)],
         vol.Optional(CONF_LOG_HOPS): vol.All(int, vol.Range(min=0, max=LOG_HOPS_ANY)),

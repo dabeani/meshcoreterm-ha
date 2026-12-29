@@ -6,7 +6,9 @@ import asyncio
 import base64
 from collections import Counter
 from collections.abc import Callable
+from datetime import datetime, timedelta
 import hashlib
+import json
 import logging
 import re
 from typing import Any
@@ -18,6 +20,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.util import dt as dt_util, slugify
 
@@ -25,26 +28,38 @@ from .alarm import Alarm
 from .client import CommandError, McTermClient, McTermError
 from .contacts import ContactLog
 from .store import LazyStore
-from .mgmt import ROWS, calibration, check, shown
+from .mgmt import ROWS, calibration, check, readings, shown
 from .const import (
     ACCESS_CHAT,
     ACCESS_FULL,
-    COLORS,
+    ACCESS_READ,
+    ACTIVITY_DROPS,
+    ACTIVITY_GPS,
     BAND2,
+    COLORS,
+    CONF_ACTIVITY,
     CONF_KEEP,
     CONF_NEWEST_TOP,
     CONF_SHARE,
+    DEFAULT_ACTIVITY,
     DEFAULT_KEEP,
     DOMAIN,
     EVENT_MESSAGE,
+    EVENT_NEWS,
+    GPS_HOLD_S,
+    GRACE_S,
+    LOG_TYPES,
     MAX_NAME,
     MAX_FOLDER,
     MAX_REGION,
     MAX_TEXT,
+    ONLINE_HOURS,
+    RESTART_S,
     SHARE_ADMIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
+NEWS_AT_ONCE = 20  # more contacts than this that change together are a restored or deleted list
 
 type McTermConfigEntry = ConfigEntry[McTermHub]
 
@@ -100,7 +115,11 @@ class McTermHub:
             entry.entry_id, set()
         )
         self.last_message: dict[str, Any] | None = None
-        self.boot_time = None
+        self.boot_time: float | None = None
+        self.starting = False  # Home Assistant was restarted and the board is expected back
+        self._bridge = False  # the entities keep their values while the connection is away
+        self._bridge_ends: Callable[[], None] | None = None
+        self._fix_at = 0.0  # last GPS fix
         self._store = LazyStore(hass, f"{DOMAIN}.{entry.entry_id}", self._data, 20)
         self._state = LazyStore(hass, f"{DOMAIN}.{entry.entry_id}.device", self._state_data, 300)
         self.seen_at: float | None = None  # last contact with the board
@@ -108,6 +127,10 @@ class McTermHub:
         self._missed: list[dict[str, Any]] = []  # new messages of the running load, reported when it is complete
         self._on_board: set[str] = set()  # messages the board listed in the running load
         self.current: set[str] = set()  # messages the board holds since the connection was made
+        self._listed: set[str] | None = None  # contacts of the board at the last look
+        self._online: dict[str, bool] = {}  # repeaters and rooms: heard within Repeater Online at the last look
+        self._online_hours = 0
+        self._quiet = True  # the first list of a new board is not news
         self._task: asyncio.Task[None] | None = None
         self.client = McTermClient(
             async_get_clientsession(hass),
@@ -143,10 +166,16 @@ class McTermHub:
         if saved := await self._state.load():
             self.client.restore(saved.get("device") or {})
             self.seen_at = saved.get("seen")
+            self.boot_time = saved.get("boot")
+            recent = self.seen_at is not None and dt_util.utcnow().timestamp() - self.seen_at < RESTART_S
+            self.starting = self._bridge = recent and ACTIVITY_DROPS not in self.activity
+        self.entry.async_on_unload(self._stop_bridge_timer)
         self.entry.async_on_unload(async_at_started(self.hass, self._connect))
+        self.entry.async_on_unload(async_track_time_interval(self.hass, self._check_online, timedelta(minutes=1)))
 
     @callback
     def _connect(self, hass: HomeAssistant) -> None:
+        self._start_bridge_timer()
         self._task = self.entry.async_create_background_task(hass, self.client.run(), f"mcterm {self.client.host}")
 
     async def stop(self) -> None:
@@ -176,13 +205,48 @@ class McTermHub:
     def _state_data(self) -> dict[str, Any]:
         if self.connected:
             self.seen_at = dt_util.utcnow().timestamp()
-        return {"device": self.client.dump(), "seen": self.seen_at}
+        return {"device": self.client.dump(), "seen": self.seen_at, "boot": self.boot_time}
 
     # --- state ---------------------------------------------------------------------------------------------------
 
     @property
     def connected(self) -> bool:
         return self.client.connected
+
+    @property
+    def available(self) -> bool:
+        """Whether the entities have values: also during a short dropout, so that it does not fill the activity log."""
+        return self.connected or self._bridge
+
+    @property
+    def activity(self) -> list[str]:
+        """What the user wants to see in the activity log."""
+        return self.entry.options.get(CONF_ACTIVITY, DEFAULT_ACTIVITY)
+
+    @callback
+    def _start_bridge_timer(self) -> None:
+        if self._bridge and self._bridge_ends is None:
+            self._bridge_ends = async_call_later(self.hass, GRACE_S, self._away)
+
+    @callback
+    def _stop_bridge_timer(self) -> None:
+        if self._bridge_ends:
+            self._bridge_ends()
+            self._bridge_ends = None
+
+    @callback
+    def _away(self, _now: datetime) -> None:
+        """The board did not come back in time."""
+        self._bridge_ends = None
+        self.starting = self._bridge = False
+        async_dispatcher_send(self.hass, self.signal, {"connection"})
+
+    @property
+    def gps_status(self) -> str | None:
+        """GPS status of the board. A fix that is lost for a moment stays, unless GPS changes are wanted."""
+        status = self.client.status.get("gpsStatus")
+        held = dt_util.utcnow().timestamp() - self._fix_at < GPS_HOLD_S and ACTIVITY_GPS not in self.activity
+        return "Fix" if held and status in ("No fix", "No data") else status
 
     @property
     def name(self) -> str:
@@ -221,6 +285,11 @@ class McTermHub:
     def share(self) -> str:
         """Who may use the board's page besides administrators."""
         return str(self.entry.options.get(CONF_SHARE, SHARE_ADMIN))
+
+    @property
+    def id_bytes(self) -> int:
+        """How many bytes of a key name a node (Mgmt > Map > ID Bytes, else Path Hash Mode)."""
+        return int(self.client.ui.get("ui_id_bytes") or 0) or int(self.client.node.get("path_hash_mode") or 0) + 1
 
     @property
     def battery(self) -> int | None:
@@ -270,6 +339,8 @@ class McTermHub:
         status = self.client.status
         if "connection" in what:
             if self.connected:
+                self._stop_bridge_timer()
+                self.starting, self._bridge = False, ACTIVITY_DROPS not in self.activity
                 # Unread is the board's word: what it no longer holds cannot be read there any more.
                 self._set_read([m for m in self.history.values() if m["unread"] and m["id"] not in self._on_board])
                 self._first_load = False
@@ -278,13 +349,17 @@ class McTermHub:
                 self.entry.async_create_background_task(self.hass, self._after_connect(), f"mcterm {self.client.host} extras")
             else:
                 self.current.clear()
+                self._start_bridge_timer()
             if not self.connected and self.seen_at is None and status:
                 self.seen_at = dt_util.utcnow().timestamp()
             self._on_board = set()
         if self.connected and {"contacts", "connection"} & what:
             self.log.seen(({**c, "seen": c.get("lastmod"), "hops": None} for c in self.client.contacts.values()), listed=True)
+        if "status" in what and status.get("gpsStatus") == "Fix":
+            self._fix_at = dt_util.utcnow().timestamp()
         if "status" in what or "connection" in what:
-            if (uptime := _number(status.get("nowMs"))) and self.connected:
+            # The board sends its uptime only when the connection is made: later it would be an old value.
+            if "connection" in what and self.connected and (uptime := _number(status.get("nowMs"))):
                 boot = dt_util.utcnow().timestamp() - uptime / 1000
                 # Only when the board restarted: recomputing it each time would make the value jitter.
                 if self.boot_time is None or abs(boot - self.boot_time) > 60:
@@ -294,8 +369,12 @@ class McTermHub:
             self.entry.async_create_background_task(self.hass, self._hand_over_newest_top(), f"mcterm {self.client.host} order")
         if {"settings", "channels", "contacts", "connection"} & what and status:
             self._state.changed()
+        if self.hass.is_stopping:
+            return  # the end of Home Assistant is not a dropout
         async_dispatcher_send(self.hass, self.signal, what)
         self.push({"type": "changed", "what": sorted(what)})
+        if self.connected and {"contacts", "connection"} & what:
+            self._compare_contacts()
         if self.connected and self._missed:  # after the signal: the entities are available again
             missed, self._missed = self._missed, []
             self._report(missed)
@@ -303,6 +382,7 @@ class McTermHub:
     async def _after_connect(self) -> None:
         """What the board does not send by itself."""
         await self.client.missed()
+        self._quiet = False
         await self.client.load_presets()
         self.push({"type": "changed", "what": ["settings"]})
 
@@ -342,9 +422,52 @@ class McTermHub:
     @callback
     def _heard(self, nodes: list[dict[str, Any]]) -> None:
         before = len(self.log.rows)
-        self.log.seen(nodes)
+        new = self.log.seen(nodes)
         if len(self.log.rows) != before:
             async_dispatcher_send(self.hass, self.signal, {"known"})
+        for row in new if not self._quiet else []:
+            self._news("node_heard", row, hops=row["hops"])
+
+    @callback
+    def _news(self, kind: str, node: dict[str, Any], **more: Any) -> None:
+        """Tell automations what happened besides received messages."""
+        data = {"name": str(node.get("name") or ""), "public_key": str(node.get("pubKey") or "").lower(), **more}
+        if node_type := int(node.get("type") or 0):
+            data["node_type"] = LOG_TYPES[node_type - 1] if node_type <= len(LOG_TYPES) else None
+        self.hass.bus.async_fire(EVENT_NEWS, {"entry_id": self.entry.entry_id, "board": self.name, "type": kind, **data})
+        async_dispatcher_send(self.hass, f"{self.signal}_news", kind, data)
+
+    @callback
+    def _compare_contacts(self) -> None:
+        """Contacts that came or went. A whole list that was deleted or restored is not reported one by one."""
+        contacts, before = self.client.contacts, self._listed
+        self._listed = set(contacts)
+        if before is not None:
+            added, removed = self._listed - before, before - self._listed
+            if len(added) + len(removed) <= NEWS_AT_ONCE:
+                for key in added:
+                    self._news("contact_added", contacts[key])
+                for key in removed:
+                    self._news("contact_removed", {"pubKey": key, **self.log.rows.get(key.lower(), {})})
+        self._check_online()
+
+    @callback
+    def _check_online(self, _now: Any = None) -> None:
+        """Repeaters and rooms that went offline or are back: the rule of the device (Mgmt > Contacts > Repeater Online)."""
+        if not self.connected:
+            return  # nobody listens: not heard says nothing
+        hours = ONLINE_HOURS[int(self.client.ui.get("rpt_online_idx", 4))]
+        if hours != self._online_hours:  # another limit is not news
+            self._online, self._online_hours = {}, hours
+        limit, online = dt_util.utcnow().timestamp() - hours * 3600, {}
+        for key, contact in self.client.contacts.items():
+            if int(contact.get("type") or 0) not in (2, 3):
+                continue
+            seen = max(int(contact.get("lastmod") or 0), (self.log.rows.get(key.lower()) or {}).get("seen") or 0)
+            online[key] = seen >= limit
+            if self._online.get(key, online[key]) != online[key]:
+                self._news("repeater_online" if online[key] else "repeater_offline", contact, last_heard=seen)
+        self._online = online
 
     async def add_contact(self, key: str) -> None:
         """Put a node of the log into the contacts of the board."""
@@ -363,6 +486,7 @@ class McTermHub:
         board, and names of contacts and of the board itself can change."""
         direct = raw.get("kind") == "dm"
         text = stored = str(raw.get("text") or "")
+        contact = None
         sender = str(raw.get("sender") or "")
         delivery = str(raw.get("delivery") or "")
         if direct:
@@ -386,11 +510,16 @@ class McTermHub:
         if old := self.history.pop(_ident(str(raw.get("kind")), key, sent, "out" if out else sender, text), None):
             self.history[ident] = {**old, "id": ident}
             self.push({"type": "deleted", "ids": [old["id"]]})
+        room = direct and int((contact or {}).get("type") or 0) == 3
+        if room and not out and (post := re.match(r"([^:]{1,31}): ", text)):  # a room passes on who wrote the post
+            sender, text = post[1], text[post.end() :]
         if (old := self.history.get(ident)) and old["out"] and not out:  # sent under an earlier name of the board
             out, unread, sender = True, False, old["sender"]
         return {
             "id": ident,
             "kind": "dm" if direct else "channel",
+            "way": "room" if room else "direct" if direct else "channel",
+            "mention": not out and f"@[{self.name}]" in text,
             "key": key,
             "title": title,
             "sender": sender,
@@ -463,7 +592,9 @@ class McTermHub:
 
     @callback
     def options_changed(self) -> None:
-        """The limit or the access was changed in Home Assistant."""
+        """The limit, the access or the activity log was changed in Home Assistant."""
+        if self.connected:
+            self._bridge = ACTIVITY_DROPS not in self.activity
         self._trim()
         self.log.trim()
         self._store.changed()
@@ -482,6 +613,8 @@ class McTermHub:
                 continue
             self.history[message["id"]] = message
             (changed if old else fresh).append(message)
+            if old and message["out"]:
+                self._own_message(old, message)
         if not fresh and not changed:
             return
         self._sign_of_life(fresh + changed)
@@ -496,6 +629,17 @@ class McTermHub:
             self._report(fresh)
         else:
             self._missed += fresh
+
+    @callback
+    def _own_message(self, old: dict[str, Any], message: dict[str, Any]) -> None:
+        """A sent message was delivered, was not, or was passed on by a first repeater."""
+        kind = {"Delivered": "message_delivered", "Not delivered": "message_failed"}.get(message["delivery"])
+        if message["repeats"] and not old.get("repeats") and message["kind"] == "channel":
+            kind = "message_repeated"
+        elif message["delivery"] == old["delivery"]:
+            kind = None
+        if kind:
+            self._news(kind, {"name": message["title"]}, text=message["text"])
 
     @callback
     def _report(self, messages: list[dict[str, Any]]) -> None:
@@ -574,10 +718,10 @@ class McTermHub:
         if self.access < access:
             raise HomeAssistantError(f"{self.name}: not allowed by HA Access on the board (Mgmt > UI)")
 
-    async def _command(self, access: int, cmd: str, **fields: Any) -> None:
+    async def _command(self, access: int, cmd: str, **fields: Any) -> dict[str, Any]:
         self._require(access)
         try:
-            await self.client.command(cmd, **fields)
+            return await self.client.command(cmd, **fields)
         except CommandError as err:
             raise HomeAssistantError(f"{self.name}: {err}") from err
         except McTermError as err:
@@ -657,10 +801,12 @@ class McTermHub:
             self.client.node["buzzer_quiet"] = 0 if wire == "1" else 1
         elif ROWS[path]["t"] == "time":
             target[key] = int(wire[:-3]) * 60 + int(wire[-2:]) if wire else 65535
+        elif key == "pic_target":
+            self.client.ui["pic_target_key"] = wire
         elif key == "radio_preset":
             self.client.node["radio_preset_idx"] = int(wire)
         else:
-            target[key] = float(wire) if ROWS[path]["t"] == "num" and "." in wire else int(wire) if wire.lstrip("-").isdecimal() and ROWS[path]["t"] not in ("text", "area") else wire
+            target[key] = float(wire) if ROWS[path]["t"] in ("num", "steps") and "." in wire else int(wire) if wire.lstrip("-").isdecimal() and ROWS[path]["t"] not in ("text", "area") else wire
         self._changed({"settings"})
 
     async def _calibrate(self, key: str, wire: str) -> None:
@@ -684,15 +830,11 @@ class McTermHub:
         """Values of the Mgmt pages."""
         node, ui = shown(self.client.node, self.client.ui)
         ui = {**ui, "msg_newest_top": int(self.newest_top)}
-        status = dict(self.client.status)
-        total, used = int(status.get("primaryStorageTotalBytes") or 0), int(status.get("primaryStorageUsedBytes") or 0)
-        if total:
-            place = "SD Card" if status.get("prefsPrimaryStore") == 1 else "Internal"
-            status["storage"] = f"{place} · {used / 1048576:.1f} / {total / 1048576:.1f} MB ({round(used * 100 / total)}% used)"
+        status = readings(self.client.node, self.client.ui, self.client.status, self.id_bytes)
         return {"node": node, "ui": ui, "ha": self.alarm.settings, "status": status, "presets": self.client.presets, "blocked": self.client.blocked}
 
-    async def action(self, name: str, value: str) -> None:
-        """A button of the page."""
+    async def action(self, name: str, value: str, extra: str = "") -> dict[str, Any] | list[Any] | None:
+        """A button of the page. The answer of the device where the page shows it."""
         by_key = {"pub": value}
         match name:
             case "reboot" | "shutdown":
@@ -719,6 +861,26 @@ class McTermHub:
                 await self._newer_command("contact", action="fav", **by_key)
             case "clear_path":  # the next message goes out as flood and finds a new way
                 await self._newer_command("contact", action="setpath", path="", **by_key)
+            case "set_path":  # hop hashes in hex, "direct" or "flood"
+                await self._newer_command("contact", action="setpath", path=extra, **by_key)
+            case "tperm" | "rcli" | "trace" | "findpath" | "usepath":
+                await self._newer_command("contact", action=name, **by_key)
+            case "zeroping":
+                await self._newer_command("contact", action="zeroping", force="1" if extra else "0", **by_key)
+            case "contact_sf":  # without a value: read it
+                answer = await self._newer_command("contact", action="sf", **by_key, **({"sf": int(extra)} if extra.isdecimal() else {}))
+                return answer.get("msf")
+            case "discover":
+                await self._newer_command("discovered", action="scan")
+            case "regions":
+                await self._newer_command("channel", action="region_discover")
+            case "lock_preview":  # the lock screen for 8 seconds
+                await self._newer_command("set", g="ui", k="ui_lock_preview", v="8")
+            case "channels24":  # the frequencies on 2.4 GHz the device offers, with their labels
+                return (await self._newer_command("pic", action="channels")).get("channels")
+            case "update":
+                answer = await self._newer_command("fwupd", action=value, wait={"check": 30, "install": 120}.get(value, 15))
+                return {k: v for k, v in answer.items() if k not in ("ev", "id", "ok")}
             case "contact_delete":
                 await self._newer_command("contact", action="delete", **by_key)
             case "block":
@@ -726,6 +888,52 @@ class McTermHub:
             case "unblock":
                 key, _, blocked = value.partition(" ")  # entries of a name only have no key
                 await self._newer_command("channel", action="unblock", k=key, n=blocked)
+        return None
+
+    async def trace_route(self, keys: list[str], back: bool, force: bool) -> None:
+        """Trace along repeaters in the given order; the result comes as an event."""
+        await self._newer_command("trace_route", picks="".join(keys).lower(), back="1" if back else "0", force="1" if force else "0")
+
+    async def edit_contact_folder(self, action: str, folder: int, name: str, up: bool, key: str) -> int | None:
+        """Contact folders as in Mgmt > Contacts > Folders. Returns the number of a new folder."""
+        fields: dict[str, Any] = {}
+        if action in ("add", "rename"):
+            fields["name"] = name = name.strip()
+            if not name or len(name.encode()) > MAX_FOLDER:
+                raise ServiceValidationError(f"The folder name needs 1 to {MAX_FOLDER} characters")
+        if action != "add":
+            fields["folder"] = folder
+        if action == "move":
+            fields["dir"] = -1 if up else 1
+        if action == "set":
+            fields["pub"] = key
+        answer = await self._newer_command("contact_folder", action=action, **fields)
+        if action == "set" and (contact := self.client.contacts.get(key)):
+            contact["fo"] = folder
+            self._changed({"contacts"})
+        return answer.get("folder")
+
+    async def stats(self) -> dict[str, Any]:
+        """Counters of the device (Mgmt > Stats): core, radio and packets."""
+        section = await self._read_section("debug")
+        out = {}
+        for part in ("core", "radio", "packet"):
+            try:
+                out[part] = json.loads(section.get(f"{part}StatsJson") or "{}")
+            except ValueError:
+                out[part] = {}
+        return out
+
+    async def packet_log(self) -> list[Any]:
+        """The newest packets of the device (Mgmt > Log)."""
+        return (await self._read_section("log")).get("entries") or []
+
+    async def _read_section(self, section: str) -> dict[str, Any]:
+        self._require(ACCESS_READ)
+        try:
+            return await self.client.read(section)
+        except McTermError as err:
+            raise HomeAssistantError(f"{self.name}: {err}") from err
 
     async def new_contact(self, key: str, name: str, kind: int) -> None:
         """Put a contact typed in by hand on the board."""
@@ -785,9 +993,9 @@ class McTermHub:
     async def _channel_command(self, action: str, **fields: Any) -> None:
         await self._newer_command("channel", action=action, **fields)
 
-    async def _newer_command(self, cmd: str, **fields: Any) -> None:
+    async def _newer_command(self, cmd: str, **fields: Any) -> dict[str, Any]:
         try:
-            await self._command(ACCESS_FULL, cmd, **fields)
+            return await self._command(ACCESS_FULL, cmd, **fields)
         except HomeAssistantError as err:
             if "Not allowed for Home Assistant" in str(err):
                 raise HomeAssistantError(f"{self.name}: this needs a newer MC-Term firmware on the device") from err

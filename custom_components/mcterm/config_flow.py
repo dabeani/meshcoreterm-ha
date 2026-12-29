@@ -26,6 +26,8 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
 from .client import BrowserFirst, InvalidPin, LinkDisabled, McTermError, probe
 from .const import (
+    ACTIVITIES,
+    CONF_ACTIVITY,
     CONF_KEEP,
     CONF_LOG,
     CONF_LOG_DAYS,
@@ -34,6 +36,7 @@ from .const import (
     CONF_LOG_OVERWRITE,
     CONF_LOG_TYPES,
     CONF_SHARE,
+    DEFAULT_ACTIVITY,
     DEFAULT_KEEP,
     DOMAIN,
     KEEP_MAX,
@@ -195,6 +198,9 @@ class McTermOptionsFlow(OptionsFlowWithReload):
                     vol.Required(CONF_KEEP, default=options.get(CONF_KEEP, DEFAULT_KEEP)): _number(KEEP_MIN, KEEP_MAX, 50),
                     vol.Required(CONF_SHARE, default=options.get(CONF_SHARE, SHARE_ADMIN)): SelectSelector(
                         SelectSelectorConfig(options=SHARES, translation_key="share")
+                    ),
+                    vol.Required(CONF_ACTIVITY, default=options.get(CONF_ACTIVITY, DEFAULT_ACTIVITY)): SelectSelector(
+                        SelectSelectorConfig(options=ACTIVITIES, multiple=True, translation_key="activity")
                     ),
                     vol.Required(CONF_LOG, default=log[CONF_LOG]): BooleanSelector(),
                     vol.Required(CONF_LOG_TYPES, default=log[CONF_LOG_TYPES]): SelectSelector(

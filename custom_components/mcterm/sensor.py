@@ -69,7 +69,7 @@ SENSORS = (
     McTermSensor(key="satellites", translation_key="satellites", state_class=SensorStateClass.MEASUREMENT,
                  value=lambda h: max(0, int(h.client.status.get("gpsSats") or 0)), present=_has_gps),
     McTermSensor(key="gps_status", translation_key="gps_status", entity_category=DIAGNOSTIC,
-                 value=lambda h: h.client.status.get("gpsStatus"), present=_has_gps),
+                 value=lambda h: h.gps_status, present=_has_gps),
     McTermSensor(key="radio", translation_key="radio", entity_category=DIAGNOSTIC,
                  value=lambda h: "{freq} MHz, BW {bw}, SF{sf}, CR{cr}".format_map(h.client.node)
                  if {"freq", "bw", "sf", "cr"} <= h.client.node.keys() else None),
@@ -101,7 +101,7 @@ async def async_setup_entry(
 
     @callback
     def discover(what: set[str] | None = None) -> None:
-        if not hub.connected:
+        if not hub.available:
             return
         new: list[SensorEntity] = []
         for description in SENSORS:

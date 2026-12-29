@@ -80,6 +80,10 @@ A click opens a contact with its key, path, position and distance. From here you
 or delete it. A contact that is only in Home Assistant must go onto the device before you can exchange messages; the page
 asks first and tells you what happens if the list of the device is full.
 
+Contacts can sit in folders: choose **Folder** in a contact, or fill a whole folder in **Mgmt > Contacts > Folders**. The search looks
+through all of them, takes several words (name, folder, type, key, `fav`, `online`) and shows the folder of a hit. **Path tools**
+trace the way to a contact, ping it or find a new path; these go out over the air. All this needs the current MC-Term firmware.
+
 ![One contact](docs/images/contact.png)
 
 **Msgs:** channels, direct messages and rooms. Every name keeps its colour as long as Home Assistant has a message of that
@@ -132,8 +136,8 @@ curves come from what Home Assistant recorded, so they start on the day you add 
 
 ![Sensors](docs/images/sensors.png)
 
-**Mgmt > Home Assistant** holds the settings of Home Assistant itself: size and rules of its contact list, messages to keep
-and who may use the page.
+**Mgmt > Home Assistant** holds the settings of Home Assistant itself: size and rules of its contact list, messages to keep,
+what goes into the activity log and who may use the page.
 
 ![Settings of Home Assistant](docs/images/homeassistant.png)
 
@@ -166,8 +170,24 @@ height: 600
 
 ### Automations
 
-Every new message fires the event `mcterm_message` and updates the "Message" entity. Send with the action
-`mcterm.send_message` or with the notify entity of a channel. This example answers "ping" in the channel #test:
+The easy way: **Settings > Automations > Create automation > Add trigger > Device**, choose your MC-Term device and what
+should start the automation:
+
+| Trigger | Starts when |
+|---|---|
+| Message in a channel, Direct message received, Post in a room | a message arrives; you can limit it to a channel, room, sender or a part of the text |
+| Message that mentions this device | somebody names your device in a channel |
+| Alarm | an alarm of the page starts, see [Alarms](#alarms) |
+| New node heard, Contact added, Contact removed | the list of nodes changes |
+| Repeater or room is online again, is offline | it was heard again, or not for the time set under **Repeater Online** |
+| Own direct message delivered, not delivered | your message arrived, or did not |
+| Own channel message passed on by a repeater | a repeater repeated your message |
+
+Sensors, battery and settings are normal entities: use them with the triggers **State** and **Numeric state**, for example
+"battery below 20 %".
+
+For automations in YAML every new message fires the event `mcterm_message`. Send with the action `mcterm.send_message` or with
+the notify entity of a channel. This example answers "ping" in the channel #test:
 
 ```yaml
 automation:
@@ -185,6 +205,16 @@ automation:
           channel: "#test"
           message: pong
 ```
+
+### Activity log
+
+By default a device writes only its messages into the activity log of Home Assistant: direct, room and channel messages. Short
+dropouts of up to two minutes and a restart of Home Assistant leave no entries for every single entity any more; the entity for
+the connection still shows them.
+
+Choose what you want to see under **Mgmt > Home Assistant** (or **Settings > Devices & services > MC-Term > Configure**), for each device:
+direct messages, room messages, channel messages, mesh news (nodes, repeaters, delivery), every GPS change, every dropout.
+Automations with the triggers above and the MC-Term page get everything, whatever you choose here.
 
 ### Alarms
 
@@ -237,11 +267,11 @@ Choose it on the device under **Mgmt > UI > HA Access**:
 | Full (default) | yes | yes | yes |
 
 These stay on the device and in its own WebUI, on purpose: passwords, PINs and keys (Home Assistant neither stores nor shows
-them), WiFi networks, broker logins, files, backups, installing a firmware by hand, logging in to rooms and repeaters, and searching
-for nodes on air.
+them), WiFi networks, broker logins, files, pictures and voice messages, backups, installing a firmware by hand, and logging in to
+rooms and repeaters.
 
-Home Assistant only offers what the firmware on the device supports. Functions of a newer firmware, such as channel folders,
-appear by themselves after the device is updated.
+Home Assistant only offers what the firmware on the device supports. Functions of a newer firmware, such as folders for
+contacts and channels or sounds per channel, appear by themselves after the device is updated.
 
 ## Good to know
 

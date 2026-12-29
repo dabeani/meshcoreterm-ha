@@ -35,7 +35,7 @@ class McTermConnected(McTermEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        return self.hub.connected
+        return self.hub.connected or self.hub.starting
 
     @property
     def extra_state_attributes(self) -> dict[str, str] | None:

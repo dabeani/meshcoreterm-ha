@@ -48,6 +48,30 @@
       "reconfigure_successful": "Gespeichert."
     }
   },
+  "device_automation": {
+    "trigger_type": {
+      "channel_message": "Nachricht in einem Kanal",
+      "direct_message": "Direktnachricht empfangen",
+      "room_message": "Beitrag in einem Raum",
+      "mention": "Nachricht, die dieses Gerät erwähnt",
+      "alarm": "Alarm",
+      "node_heard": "Neuer Knoten gehört",
+      "contact_added": "Kontakt hinzugefügt",
+      "contact_removed": "Kontakt entfernt",
+      "repeater_online": "Repeater oder Raum wieder online",
+      "repeater_offline": "Repeater oder Raum offline",
+      "message_delivered": "Eigene Direktnachricht zugestellt",
+      "message_failed": "Eigene Direktnachricht nicht zugestellt",
+      "message_repeated": "Eigene Kanalnachricht von einem Repeater weitergegeben"
+    },
+    "extra_fields": {
+      "channel": "Kanal",
+      "room": "Raum",
+      "sender": "Absender",
+      "text": "Text enthält",
+      "name": "Name"
+    }
+  },
   "entity": {
     "binary_sensor": {
       "alarm": {
@@ -119,7 +143,25 @@
           "event_type": {
             "state": {
               "channel": "Kanal",
-              "direct": "Direkt"
+              "direct": "Direkt",
+              "room": "Raum"
+            }
+          }
+        }
+      },
+      "news": {
+        "name": "Mesh-Ereignis",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "node_heard": "Neuer Knoten gehört",
+              "contact_added": "Kontakt hinzugefügt",
+              "contact_removed": "Kontakt entfernt",
+              "repeater_online": "Repeater online",
+              "repeater_offline": "Repeater offline",
+              "message_delivered": "Nachricht zugestellt",
+              "message_failed": "Nachricht nicht zugestellt",
+              "message_repeated": "Nachricht weitergegeben"
             }
           }
         }
@@ -195,6 +237,9 @@
       "sound_ch": {
         "name": "Ton bei Kanalnachricht"
       },
+      "sound_mention": {
+        "name": "Ton bei Erwähnung"
+      },
       "sound_ack": {
         "name": "Ton bei Zustellung"
       },
@@ -249,6 +294,7 @@
         "data": {
           "keep_messages": "Nachrichten behalten",
           "share": "Wer die MC-Term-Seite nutzen darf",
+          "activity": "Aktivitätsprotokoll",
           "log_contacts": "Kontaktliste in Home Assistant führen",
           "log_types": "Diese Typen aufnehmen",
           "log_hops": "Aufnehmen bis zu so vielen Hops",
@@ -259,6 +305,7 @@
         "data_description": {
           "keep_messages": "Je Gerät. Die ältesten Nachrichten fallen zuerst weg; ein Name behält seine Farbe, solange eine seiner Nachrichten da ist.",
           "share": "Direktnachrichten sind eingeschlossen. Einstellungen des Geräts bleiben bei den Administratoren.",
+          "activity": "Was ein Gerät in das Aktivitätsprotokoll von Home Assistant schreibt. Automationen mit Geräte-Auslösern und die MC-Term-Seite bekommen immer alles. Ohne „Jede Unterbrechung“ behalten die Entitäten ihre Werte zwei Minuten lang, wenn die Verbindung abbricht; „Verbunden“ zeigt es sofort.",
           "log_contacts": "Jeder Knoten, den das Gerät hört, auch solche, die es selbst nicht aufnimmt. Diese Einstellungen gelten nur für Home Assistant, die Kontakt-Einstellungen des Geräts bleiben, wie sie sind. Ausschalten löscht die Liste.",
           "log_hops": "0 = nur direkte, 64 = ohne Grenze. Kontakte des Geräts werden immer übernommen.",
           "log_overwrite": "Aus: Eine volle Liste nimmt keine neuen Kontakte auf.",
@@ -281,6 +328,16 @@
         "repeater": "Repeater",
         "room": "Raumserver",
         "sensor": "Sensoren"
+      }
+    },
+    "activity": {
+      "options": {
+        "direct": "Direktnachrichten",
+        "room": "Raumnachrichten",
+        "channel": "Kanalnachrichten",
+        "news": "Neues aus dem Mesh (Knoten, Repeater, Zustellung)",
+        "gps": "Jede GPS-Änderung",
+        "dropouts": "Jede Unterbrechung"
       }
     }
   }

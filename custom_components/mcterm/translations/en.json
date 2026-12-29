@@ -48,6 +48,30 @@
       "reconfigure_successful": "Saved."
     }
   },
+  "device_automation": {
+    "trigger_type": {
+      "channel_message": "Message in a channel",
+      "direct_message": "Direct message received",
+      "room_message": "Post in a room",
+      "mention": "Message that mentions this device",
+      "alarm": "Alarm",
+      "node_heard": "New node heard",
+      "contact_added": "Contact added",
+      "contact_removed": "Contact removed",
+      "repeater_online": "Repeater or room is online again",
+      "repeater_offline": "Repeater or room is offline",
+      "message_delivered": "Own direct message delivered",
+      "message_failed": "Own direct message not delivered",
+      "message_repeated": "Own channel message passed on by a repeater"
+    },
+    "extra_fields": {
+      "channel": "Channel",
+      "room": "Room",
+      "sender": "Sender",
+      "text": "Text contains",
+      "name": "Name"
+    }
+  },
   "entity": {
     "binary_sensor": {
       "alarm": {
@@ -119,7 +143,25 @@
           "event_type": {
             "state": {
               "channel": "Channel",
-              "direct": "Direct"
+              "direct": "Direct",
+              "room": "Room"
+            }
+          }
+        }
+      },
+      "news": {
+        "name": "Mesh event",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "node_heard": "New node heard",
+              "contact_added": "Contact added",
+              "contact_removed": "Contact removed",
+              "repeater_online": "Repeater online",
+              "repeater_offline": "Repeater offline",
+              "message_delivered": "Message delivered",
+              "message_failed": "Message not delivered",
+              "message_repeated": "Message passed on"
             }
           }
         }
@@ -195,6 +237,9 @@
       "sound_ch": {
         "name": "Channel sound"
       },
+      "sound_mention": {
+        "name": "Mention sound"
+      },
       "sound_ack": {
         "name": "Delivery sound"
       },
@@ -249,6 +294,7 @@
         "data": {
           "keep_messages": "Messages to keep",
           "share": "Who may use the MC-Term page",
+          "activity": "Activity log",
           "log_contacts": "Keep a contact log in Home Assistant",
           "log_types": "Add these types",
           "log_hops": "Add up to this many hops",
@@ -259,6 +305,7 @@
         "data_description": {
           "keep_messages": "Per device. The oldest messages go first; a name keeps its colour as long as one of its messages is kept.",
           "share": "Direct messages are included. Settings of the device stay with administrators.",
+          "activity": "What a device writes into the activity log of Home Assistant. Automations with device triggers and the MC-Term page always get everything. Without \"Every dropout\" the entities keep their values for two minutes when the connection is lost; \"Connected\" shows it at once.",
           "log_contacts": "Every node the device hears, also those it does not add itself. These settings apply to Home Assistant only, the contact settings of the device stay as they are. Switching it off deletes the log.",
           "log_hops": "0 = direct only, 64 = no limit. Contacts of the device are always taken over.",
           "log_overwrite": "Off: a full log takes no new contacts.",
@@ -281,6 +328,16 @@
         "repeater": "Repeaters",
         "room": "Room servers",
         "sensor": "Sensors"
+      }
+    },
+    "activity": {
+      "options": {
+        "direct": "Direct messages",
+        "room": "Room messages",
+        "channel": "Channel messages",
+        "news": "Mesh news (nodes, repeaters, delivery)",
+        "gps": "Every GPS change",
+        "dropouts": "Every dropout"
       }
     }
   }

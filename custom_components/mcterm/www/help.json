@@ -1,0 +1,1145 @@
+{
+ "global": {
+  "title": "Global",
+  "rows": [
+   [
+    "Name",
+    "Node name, sent with every advert. Edit renames the node."
+   ],
+   [
+    "Device ID",
+    "Short prefix of your public key; its length follows Advert > Path Hash Mode."
+   ],
+   [
+    "Public Key",
+    "View opens the identity: keys, SD key file and bundle path. Long-press copies a block."
+   ],
+   [
+    "Firmware",
+    "MCTerm vX.Y.Z (MeshCore vX.Y.Z): the MC-Term release and the MeshCore version it is based on. Build: git commit and build hash (the same on every board built from the same source). WebUI also: Image, this board's binary hash."
+   ],
+   [
+    "Reboot / Shutdown",
+    "Tap twice within 5 s. Both save everything first; if saving fails you are told, and a second press within 15 s goes ahead anyway. Shutdown powers off; wake with the reset button or power switch."
+   ],
+   [
+    "Firmware update",
+    "Opens Mgmt > Update: new releases from GitHub, installed over WiFi."
+   ]
+  ]
+ },
+ "wifi": {
+  "title": "WiFi",
+  "rows": [
+   [
+    "IP Mode",
+    "DHCP or Static (then IP, subnet, gateway, DNS)."
+   ],
+   [
+    "WebUI",
+    "Turns the web interface on or off. Server shows whether it is running (needs WiFi and an IP). Headless boards (no screen): on by default. Those with Bluetooth and a button start in Bluetooth (triple click: WiFi and WebUI); the others start in WiFi. Cardputer-Adv: the WebUI and the screen share the screen's drawing memory, so while a browser is connected the screen can redraw a moment later; the alert WebUI: not enough memory means it tries again by itself."
+   ],
+   [
+    "Phone app",
+    "Connects to the IP of this device, port 5000. Up to three apps at the same time (two on boards without extra memory), each gets all messages; one more replaces the app that was silent the longest."
+   ],
+   [
+    "Live status",
+    "Link, IP, signal and addresses of the active connection."
+   ]
+  ]
+ },
+ "ble": {
+  "title": "BLE",
+  "rows": [
+   [
+    "Name",
+    "The name the device shows in the phone's Bluetooth list. Empty = MeshCore- plus the node name. A new name is used after the next restart."
+   ],
+   [
+    "Active / Link",
+    "Whether BLE is the companion transport and a phone is connected (with its RSSI)."
+   ],
+   [
+    "Use BLE",
+    "Switches the companion transport from WiFi to BLE (also: tap the BLE badge in the status bar). Device only. Headless board with a button and no screen: starts in Bluetooth; triple click switches Bluetooth and WiFi."
+   ],
+   [
+    "BLE stack Restart",
+    "Restarts Bluetooth without rebooting the device. Device only."
+   ],
+   [
+    "BLE + WiFi",
+    "Turns both companion radios off (BLE and WiFi); the LoRa mesh keeps working. Tap the BLE or WiFi badge in the status bar to turn one on again. Device only."
+   ]
+  ]
+ },
+ "ui": {
+  "title": "UI",
+  "rows": [
+   [
+    "Brightness",
+    "Display backlight; the slider stops at 1 %, 0 % (really dark, the screen still reacts to touch) can only be set in the WebUI; from 0 % any slider change gives light again. Drag along the slider; a drag that starts on it never switches the page, scrolling the page does not change it."
+   ],
+   [
+    "Disp. Timeout",
+    "The screen turns off after this idle time (Disabled, 15 s to 5 min, the same choices in the WebUI; another stored value, e.g. from a backup, shows in seconds and the next tap goes to the next larger choice). Any touch wakes it; Cardputer-Adv: Ctrl+L wakes it, Alt+L locks or unlocks (any other key does nothing while dark). What it shows meanwhile is set by Screen Saver (next row)."
+   ],
+   [
+    "Screen Saver",
+    "What the screen timeout shows: Disabled (dark, the panel sleeps), Clock (dimmed clock with date) or Lock screen (your lock background, dimmed). Also while locked."
+   ],
+   [
+    "Color Scheme",
+    "Dark, or Light for direct sunlight."
+   ],
+   [
+    "UI Zoom",
+    "100, 133, 167 or 200 %. Bigger text and buttons, less content per screen. Where a row gets narrow, the label is shortened (\"RX D...\") so the value stays whole; on Edit/Set rows the value then shows in the button (a tap still opens the editor). The status bar moves BLE/WiFi closer together and shortens or hides the device name. The text editor drops to a smaller zoom while its keyboard would not fit, until it closes."
+   ],
+   [
+    "Rotation",
+    "Turns the screen upside down (0 or 180 degrees); the SenseCAP's square screen also turns by 90 and 270. Touch follows."
+   ],
+   [
+    "Quick Help",
+    "Enabled shows the ? in the status bar (WebUI: top bar) with help for the screen you are on. Default Enabled. Also switchable at the top of every help screen."
+   ],
+   [
+    "Key Focus",
+    "T-Deck and T-Deck Plus: Enabled shows a frame on a control; the trackball moves it, the click or Enter uses the framed control. Default Disabled: the trackball scrolls and the click turns the screen off. The Cardputer-Adv always has the frame (no row)."
+   ],
+   [
+    "Battery %",
+    "Enabled shows the battery in percent in the status bar, Disabled in volts. Default Disabled. A tap on the battery cycles percent > volts > duty cycle and also changes this setting."
+   ],
+   [
+    "Battery 100%",
+    "Voltage shown as a full battery (3500-4500 mV). Display calibration only, not a charger setting."
+   ],
+   [
+    "Battery Factor",
+    "Only on boards whose battery reading can be adjusted (for example T-Deck Plus, Heltec V4): the factor between the measured and the shown voltage, up to 10; 0 returns to the board's own value. Raise it when the device shows less than a voltmeter."
+   ],
+   [
+    "Vibration",
+    "T-Display P4 (device and WebUI): vibration feedback; Enabled plays a short buzz."
+   ],
+   [
+    "KB Language",
+    "EN, BG phonetic or QWERTZ (Y and Z swapped), every board: T-Deck keyboard (Alt+W in any text field) and the on-screen keyboard (EN/BG/DE key next to Space)."
+   ],
+   [
+    "WebUI Zoom",
+    "WebUI only: makes the web page bigger; Save stores it on the device for every browser. The Map tab keeps its own zoom."
+   ],
+   [
+    "USB Companion",
+    "Lets a computer use this device as a MeshCore companion over the USB cable, e.g. meshcore-cli. While on, the USB port carries only the companion protocol: no log and no debug CLI. Works next to BLE/WiFi."
+   ],
+   [
+    "HA Status",
+    "Shows whether Home Assistant is connected and from which address. It uses one of the WebUI connections; on boards without extra memory (Cardputer-Adv, Heltec V3) it pauses while the WebUI is open in a browser."
+   ]
+  ]
+ },
+ "light": {
+  "title": "Light",
+  "rows": [
+   [
+    "KB Light",
+    "T-Deck Plus: steady keyboard backlight, independent of the display."
+   ],
+   [
+    "KB Blink",
+    "T-Deck Plus: blink the keyboard light on new messages; KB Blink Time sets the blink length (60-500 ms)."
+   ],
+   [
+    "KB Timeout",
+    "T-Deck Plus: keyboard light turns off after this idle time."
+   ],
+   [
+    "Disp Blink",
+    "Flash the display on a new message. Disp Blink Bright = peak brightness, Disp Blink Time = length; 1 s or more wakes the screen instead of blinking."
+   ]
+  ]
+ },
+ "lock": {
+  "title": "Lock",
+  "rows": [
+   [
+    "Lock Now",
+    "Locks at once."
+   ],
+   [
+    "Autolock",
+    "Locks the UI after the Autolock Timer (5-3600 s) without touches, and at once every time the screen goes dark (timeout or button), so each wake asks for the lock. Receiving and saving continue."
+   ],
+   [
+    "Lock Unread",
+    "Disabled (default) or Enabled: the lock screen and the Clock screen saver list who wrote how many unread messages (DMs by contact name, channels as #name, newest first, as many rows as fit). Under the clock; with Lock Background Channel or Sensors the list takes at most the upper half. Disabled: as before (the saver only says New messages)."
+   ],
+   [
+    "Lock Background",
+    "None (black), Picture (a PNG behind the clock), Channel (latest messages of the Lock Channel) or Sensors (live readings)."
+   ],
+   [
+    "Lock Channel",
+    "The channel shown by the Channel background. Greyed while Lock Background is not Channel; it can still be set."
+   ],
+   [
+    "Picture PNG",
+    "Greyed (WebUI: also Upload) unless Lock Background = Picture, still settable. Path of the PNG on SD or internal storage, max 512 KiB. Drawn 1:1 from the top left, not scaled: use the exact screen size (T-Deck, Heltec V4, Wio Tracker L2 320x240, SenseCAP 480x480, CrowPanel 5.0 800x480, CrowPanel 7 1024x600, T-Display P4 1232x568). Any PNG type works (gray, RGB, RGBA, palette, 1-16 bit, interlaced). WebUI: Crop & Upload makes this size from any picture (saved as /MCTerm/lockscreen.png)."
+   ],
+   [
+    "Lock Text Color",
+    "Colour of the clock and the unlock hint."
+   ],
+   [
+    "Lock Preview",
+    "Shows the lock screen on the device for 8 seconds; a touch or a key closes it. WebUI also: Preview in the browser."
+   ]
+  ]
+ },
+ "map": {
+  "title": "Map settings",
+  "rows": [
+   [
+    "Navigation / Zoom Btn",
+    "Show or hide the D-pad, ME and +/- buttons on the Map tab."
+   ],
+   [
+    "Alt Info Bar",
+    "Shows the altitude bar at the top left of the map (the T key on the map toggles it too)."
+   ],
+   [
+    "Default Zoom",
+    "1-18. The zoom the map opens with; the +/- buttons change and save it as well. The map keeps its centre."
+   ],
+   [
+    "Def. Follow Me",
+    "Whether the map follows your position when the Map tab opens; dragging stops following."
+   ],
+   [
+    "Device Names",
+    "Enabled (default): the map badges show the contact name, cut to 7 characters on the device and 14 in the WebUI; tap a badge for the full name. Disabled: they show the hash ID bytes. Device and WebUI map share the setting; the WebUI map also has a Names / IDs switch at the top right."
+   ],
+   [
+    "ID Bytes",
+    "How many ID bytes a hash badge shows (map with Device Names Disabled): Auto (your Path Hash Mode) or fixed 1/2/3."
+   ],
+   [
+    "Badge Size",
+    "Normal or Compact (smaller badges for busy areas; hash IDs in a tiny font). Also used by the WebUI map."
+   ],
+   [
+    "Tiles Folder",
+    "Folder of the saved map tiles (default /tiles) on the Primary Disk. Local Tiles reads from it and is needed to keep downloads."
+   ],
+   [
+    "Network Tiles",
+    "Download missing tiles over WiFi from the Tile Source. Needs a WiFi with internet (Station mode); shows No WiFi while it cannot download."
+   ],
+   [
+    "No map tiles",
+    "Map black? Join a WiFi with internet, turn on Network Tiles and Local Tiles, then move the map over your area: tiles are downloaded and kept."
+   ]
+  ]
+ },
+ "sound": {
+  "title": "Sound",
+  "rows": [
+   [
+    "All Sounds",
+    "Master mute."
+   ],
+   [
+    "When Connected",
+    "Event sounds also play while a phone or computer is connected. Disabled (default): silent while connected."
+   ],
+   [
+    "Quiet Hours",
+    "Silent window as HHMM, e.g. 2230 to 0700 (may span midnight). 9999 disables a boundary (WebUI: clear the time)."
+   ],
+   [
+    "Volume",
+    "Low, Med or High."
+   ],
+   [
+    "Events",
+    "Boot Sound, New DM, New Channel, Ack: each Enabled or Disabled. Play previews it on the device (WebUI too)."
+   ],
+   [
+    "Channels",
+    "Which channels make the New Channel sound: All, or only the ones you pick. Messages of the others arrive silently."
+   ],
+   [
+    "@Me Mention",
+    "Enabled (default): a channel message naming you as @[Name] makes a sound, also in a channel that is silent. Disabled: such messages stay silent. Channel Alerts (Mgmt > Messages) comes first: Off silences every channel message."
+   ],
+   [
+    "Sound Effects",
+    "Enabled (default): a sound a contact sent you in a direct message (Beep, Duck, Clap, Bell, Whistle) plays when it arrives, at the Volume above. Disabled: it is only listed. Play plays the Beep."
+   ],
+   [
+    "Voice Autoplay",
+    "Enabled (default): a received voice message plays on the speaker by itself after the bell, once, at the Volume above, and then counts as heard. Only when a sound may play now (All Sounds, outside the quiet hours, When Connected); otherwise it waits unheard for BOOT twice. Several play one after the other in arrival order; never over a recording, a playback or a transfer; BOOT or USER stops it. Disabled: nothing plays by itself.",
+    "ui.voice_available"
+   ],
+   [
+    "Alarm",
+    "Remote alarm triggers (siren on a phrase) are set on Mgmt > Alarm."
+   ]
+  ]
+ },
+ "gps": {
+  "title": "GPS",
+  "rows": [
+   [
+    "GPS function",
+    "Turns the GPS module on or off. Off powers the receiver down (u-blox: backup mode); a non-u-blox module on a CrowPanel GPS header keeps its supply (no enable line). It stays Enabled when no receiver answers (GPS not recognized): switch it off yourself when no module is connected."
+   ],
+   [
+    "GPS Interval",
+    "Seconds between two readings of the position from the receiver, 0-86400; 0 = not set (default): read every second."
+   ],
+   [
+    "Fix Period",
+    "Saves power. Off (0, default): the receiver runs all the time. 30 s or more: it is switched on every so many seconds, takes a position and sleeps again; the map and adverts then use a position up to that old; Tracking and Coverage take a position only while it is awake."
+   ],
+   [
+    "First Fix Limit",
+    "With a Fix Period: how long the receiver searches for its very first position before it sleeps until the next period (default 3600 s, 0 = no limit)."
+   ],
+   [
+    "Guard",
+    "Disabled (default). Enabled: a position and the GPS time are used only when they are plausible: at least 4 satellites, steady for a few seconds, no impossible jump, and the clock is corrected only in small steps. Guard Status shows its verdict; when the GPS time differs from the clock for an hour, Accept takes the GPS time."
+   ],
+   [
+    "Power / Wake / Reset Pin",
+    "Boards with free GPS pins only: optional control lines of the receiver with their levels (Power On, Awake, Reset). GPS off switches the supply off and the wake line to sleep; GPS on powers and wakes it first. Empty (WebUI: -1) = not connected. Pins in use are refused."
+   ],
+   [
+    "Pins / Baud",
+    "While GPS is off the values are only stored; GPS on then starts the receiver with them, without a restart. A pin used by the radio, the I2C bus, the button, USB or the memory is refused. UART pins and speed. AutoBaud detects the speed; Defaults restores the board values; Restart GPS restarts the driver."
+   ],
+   [
+    "Manual Lat / Lon / Alt",
+    "A fixed position for devices without GPS. Capture GPS Fix copies the live fix, Use Map Center the map centre, Clear resets it."
+   ],
+   [
+    "Advert Location",
+    "Disabled, GPS or Manual: which position your adverts carry."
+   ],
+   [
+    "Position Tracking",
+    "WebUI: Position Tracking (also on the Advert page). After you moved more than the set distance (Send tracking every, 1-999 m, default 15) the node sends what Tracking sends says. Needs a GPS fix; adverts carry a position only with Advert Location = GPS."
+   ],
+   [
+    "Tracking sends",
+    "Flood = a flood advert (default). 0-Hop = a zero-hop advert: only nodes in direct range hear it, no repeater forwards it. Discover = a zero-hop discover request: repeaters and sensors in range answer (listed in Contacts > Discovered); companions and room servers do not answer."
+   ],
+   [
+    "Discover at most every",
+    "1, 2 or 5 min (default 1): the shortest time between two tracking discover requests, so a repeater's answer limit (4 per 2 min) is not hit. Only used with Tracking sends = Discover."
+   ],
+   [
+    "Track sent",
+    "What the last tracking move sent and how long ago; for Discover the number of answers heard."
+   ],
+   [
+    "Status diagnostics",
+    "Status, satellites, fix quality, HDOP, signal, bytes received. Last byte age tells wiring problems from missing sky view."
+   ]
+  ]
+ },
+ "radio": {
+  "title": "Radio",
+  "rows": [
+   [
+    "Preset",
+    "Community presets: settings that local MeshCore networks use. The row shows the entry your settings match, or Custom when none does; an entry that also names a path hash size counts only when Path Hash Mode (Mgmt > Advert) is the same. Choose opens the list: Use sets Freq, BW, SF and CR at once and retunes the radio, and also the network settings the entry carries (today only the path hash size: 'path hash 2 bytes' (short: '+hash 2B') in the list sets Path Hash Mode 2-Byte; entries without it leave Path Hash Mode as it is); Custom keeps your values. Grey entries cannot be used by this radio. The list is built into the firmware and updated with new firmware. WebUI: the same list as a selection."
+   ],
+   [
+    "Freq / BW / SF / CR",
+    "LoRa settings. Every node you want to reach must use the same values."
+   ],
+   [
+    "SF",
+    "5 = fastest, shortest range ... 12 = slowest, longest range."
+   ],
+   [
+    "Power",
+    "TX power in dBm. Respect the legal limit for your region and antenna. Heltec V4: an amplifier after the radio raises the output above this value; lower it if your limit requires."
+   ],
+   [
+    "Band",
+    "Only on boards whose radio has two bands (Wio-LR2021 Dev Kit). The frequency picks the band: 400-960 MHz sub-GHz, 2400-2500 MHz 2.4 GHz; one band at a time, and a 2.4 GHz node only reaches other 2.4 GHz nodes. BW is a list of fixed steps; 203.125 and 406.25 kHz only on 2.4 GHz (going back to sub-GHz: set BW first); 812.5 and 1000 kHz are not offered yet. On 2.4 GHz the radio sends with at most +12 dBm; TX Power now shows the value in use."
+   ],
+   [
+    "LoRa SFs in use",
+    "WebUI: Add SF lets the radio hear up to three more SFs together with the normal one, on the same frequency and bandwidth; choose SF and CR of the other network. Edit and Remove are on each card, changes apply at once. Each contact is answered on the SF it was heard on. Of two packets at the same time only one is received. Nothing is passed on from one SF to another. Without added SFs the radio works as before.",
+    "ui.msf_available"
+   ],
+   [
+    "What fits",
+    "Every SF once, highest at most 4 above the lowest. SF10 or more as the lowest: two SFs in all; above 500 kHz: three. An added SF that no longer fits after a change of SF or BW is shown as Paused with the reason.",
+    "ui.msf_available"
+   ],
+   [
+    "No answer",
+    "A contact is sent to on the SF it was heard on; without an answer the next tries take the other SFs. With a known path only the last try does, on all SFs. The SF that brought an answer stays.",
+    "ui.msf_available"
+   ],
+   [
+    "Not heard yet",
+    "A contact without a known SF: the normal SF first, each automatic retry takes the next one, four sends in all. A login is one try: log in again for the next SF. Contact detail > Send on sets the SF by hand; Automatic learns it again.",
+    "ui.msf_available"
+   ],
+   [
+    "2.4 GHz mesh",
+    "WebUI: Listen on 2.4 GHz too (default Disabled) lets the radio hear a second mesh on 2.4 GHz beside the normal one, with its own Frequency, SF, BW and CR; every device there needs the same values. The radio looks at both bands in turn, many times a second. While a packet comes in on one band the other one is not heard, so a few packets can be missed. Contacts are answered on the band they were heard on, a channel uses 2.4 GHz when you choose it in its header, own adverts: Mgmt > Advert. Nothing is passed on between the bands. With 62.5 kHz the normal SF and one added SF fit beside it; Status says Paused with the reason when it is too much. At most 12 dBm.",
+    "ui.msf_available"
+   ],
+   [
+    "Channels, adverts",
+    "A channel uses the normal SF or your choice in its header; All SFs sends each message once per SF. A reply (RPL, Q1, Q2) goes out on the SF its message was received on; the badge left of the text field shows the SF in use for sending. SF badges are also on messages, in the Log and in Contacts (last advert). Own adverts: Mgmt > Advert > Advert on SF. Each SF costs its own airtime.",
+    "ui.msf_available"
+   ],
+   [
+    "2.4 GHz power",
+    "WebUI, for pictures, voice messages and distance measurements: -17..12 dBm, default 8 (EU: 10 mW e.i.r.p. with a 2 dBi antenna). The receiver uses the lower of both settings.",
+    "ui.pic_available"
+   ],
+   [
+    "2.4 GHz channel",
+    "WebUI: Auto (default on a new device) or a channel; the list says what each one shares the air with (WiFi 1, 6, 11, Bluetooth), recommended ones first; or Own frequency (2401-2482). The sender's channel is used. Auto on both boards: they measure the noise on the recommended ones (well under 0.1 s off the mesh) and take the quietest; what worked is tried first next time with this contact, after a failure the next one.",
+    "ui.pic_available"
+   ],
+   [
+    "Transfer modulation",
+    "WebUI: LoRa (default, longest range), or faster with less range: FLRC (260, 650, 1300 kbit/s), FSK (250, 1000 kbit/s) or O-QPSK (250 kbit/s). Used only when neither board is set to LoRa: the sender decides which kind; of two rates of a kind the slower one. If it does not get through, the file is offered again over LoRa, and the next transfers to this contact start with LoRa until it is tried again.",
+    "ui.pic_available"
+   ],
+   [
+    "LoRa SF",
+    "WebUI: Auto (default) starts a transfer with SF5; without a connection the file is offered again with SF7, then SF9 (slower, more range). What worked is remembered for each contact; one step faster is tried after 3 transfers with a good signal or once a day. SF5 to SF9: always exactly this one, nothing else is tried, and the remembered step is not used or changed. The other board follows the sending board's SF, whatever its own setting is.",
+    "ui.pic_available"
+   ],
+   [
+    "LoRa bandwidth",
+    "WebUI: Auto (default) = 406.25 kHz. 203.125 kHz reaches a little further, about like the next higher SF, and takes twice the time. Used for every LoRa try of a transfer from this board; the other board follows.",
+    "ui.pic_available"
+   ],
+   [
+    "Longest transfer",
+    "WebUI: 20-120 s, default 60, set on the sending board; counts from the first answer. A file too large for it is not sent at that SF: take a smaller picture, a lower SF or a longer limit. With 60 s about 27 KB fit at SF9, 49 KB at SF8, 64 KB up to SF7 (at 203.125 kHz 13, 24 and 43 KB). While a transfer runs neither board hears the mesh, so a longer limit can cost messages.",
+    "ui.pic_available"
+   ],
+   [
+    "Duty Cycle",
+    "Allowed share of airtime, 10-100 %. Duty Live shows what you used since boot; TX Budget what is left. When it is used up, packets wait (yellow X over the status LED)."
+   ],
+   [
+    "RX Delay",
+    "Factor 0-10. Delay before a received flood packet is processed, longer for weak signals, so the best-heard node forwards first; 0 = off."
+   ],
+   [
+    "RX Boost",
+    "Boosted receiver gain: hears weaker signals, uses more current. Only on radios that have it (SX126x, LR11x0); the row is hidden on others."
+   ],
+   [
+    "FEM RX Gain",
+    "Receive amplifier of the external LoRa front end. Only on boards that can switch it (Heltec V4.3); hidden on others."
+   ],
+   [
+    "Airtime Factor",
+    "Shown with the duty cycle: how much airtime the node allows per transmission."
+   ],
+   [
+    "Advanced",
+    "CAD (listen before talk), interference threshold, AGC reset, flood/direct TX delay."
+   ]
+  ]
+ },
+ "advert": {
+  "title": "Advert",
+  "rows": [
+   [
+    "Auto Advert",
+    "Two intervals in hours: 0-Hop (neighbours only) and Flood (whole mesh); 0 = Disabled."
+   ],
+   [
+    "Advert Location",
+    "Disabled, GPS or Manual: position in your adverts."
+   ],
+   [
+    "Advert on SF",
+    "WebUI: the SF your own adverts go out on. All SFs (default) sends one per SF in use, Normal only on the normal SF, Only SF... on that added SF; the time is the airtime of one advert. A chosen SF that is no longer in use: the normal SF. Add SFs in Mgmt > Radio.",
+    "ui.msf_available"
+   ],
+   [
+    "Path Hash Mode",
+    "1, 2 or 3 bytes per hop in routes. Larger = fewer ID collisions, longer packets. Sets the Device ID and, with ID Bytes = Auto, the badge width."
+   ],
+   [
+    "Advert now",
+    "Advert 0-Hop / Advert Flood send one advert immediately."
+   ]
+  ]
+ },
+ "messages": {
+  "title": "Messages",
+  "rows": [
+   [
+    "Custom QuickSend",
+    "Text of the Custom button (Qck when narrow) in a chat: a tap sends it, holding 0.7 s previews it."
+   ],
+   [
+    "QuickR1 / QuickR2",
+    "The two quick replies offered in the message composer."
+   ],
+   [
+    "Auto Retry",
+    "Resends a DM up to 3 times when no ACK arrives. Auto Reset Path drops the stored route before the last retry (falls back to flood)."
+   ],
+   [
+    "Direct Message Acks",
+    "Enabled (default) sends a second ACK copy for each DM you receive, which helps on lossy links; Disabled sends one. The MeshCore app calls it Multi ACKs."
+   ],
+   [
+    "Mark Delivered Faster",
+    "Enabled: the first ACK counts, even one returning over a direct route via repeaters. Disabled: the device ignores those, so delivery shows later."
+   ],
+   [
+    "Reply With Scope",
+    "Enabled (default): a reply to a channel message is sent with the scope that message arrived with; the composer shows Reply: and that scope. Disabled: a reply uses the channel's scope like any other message."
+   ],
+   [
+    "Replace HashCodes",
+    "Shows contact names instead of [XX] codes in routes (display only)."
+   ],
+   [
+    "Clear / Mark All Read",
+    "Clear All Msgs empties the message RAM; Mark All Read marks everything read."
+   ],
+   [
+    "Read by App",
+    "Enabled (default): messages that the phone app receives over Bluetooth, WiFi or USB count as read here. Disabled: they stay unread until you open them on the device, in the WebUI or in Home Assistant."
+   ],
+   [
+    "Channel Alerts",
+    "One setting for all channels: All (default), @Me only (only a message naming you as @[Name] sounds, blinks, lights the keyboard or wakes the OLED) or Off. Unread counts stay; DMs and Alarm triggers are not affected. Also in the WebUI."
+   ],
+   [
+    "Newest Messages",
+    "Where the newest message stands in every chat: Bottom (default) or Top. One setting for the device, the WebUI and Home Assistant."
+   ]
+  ]
+ },
+ "stats": {
+  "title": "Stats",
+  "rows": [
+   [
+    "Noise Floor",
+    "Background noise your receiver hears (dBm). Lower is better. > opens a graph with the Link Margin (RSSI minus noise floor)."
+   ],
+   [
+    "Last RSSI / SNR",
+    "How strong and how clear the last packet was. > opens a live graph (4 samples a second, last 16 s; the same in the WebUI, where a tap on the graph closes it)."
+   ],
+   [
+    "TX / RX Air",
+    "Total time spent sending and receiving since boot."
+   ],
+   [
+    "Packets",
+    "Sent and received counters, flood vs direct, radio RX/TX. WebUI also: Core and receive errors."
+   ],
+   [
+    "Channel / DM",
+    "Device: messages held in RAM of the maximum."
+   ]
+  ]
+ },
+ "log": {
+  "title": "Log",
+  "rows": [
+   [
+    "List",
+    "The last 48 packets received and sent: time (WebUI: age), sender, flood or direct (T = sent, X = send failed), type, hops, SNR/RSSI."
+   ],
+   [
+    "Detail",
+    "Device: tap a row for the raw frame and the decoded route; long-press copies the row. WebUI: the route is shown under each row."
+   ],
+   [
+    "Follow",
+    "Scrolling up pauses following; Down (or scrolling to the bottom) follows again, Up jumps to the oldest entry. Cardputer (no Up/Down buttons): Shift+Fn+Down follows again, Shift+Fn+Up jumps to the oldest entry."
+   ]
+  ]
+ },
+ "sensors": {
+  "title": "Sensors",
+  "rows": [
+   [
+    "Readings",
+    "Battery, temperature, humidity, pressure, CO2, VOC, power and other attached sensors, incl. the ESP32 (and RP2040) chip temperature. Status: GPS fix, position, altitude."
+   ],
+   [
+    "Radio Temp / Supply",
+    "Temperature and supply voltage measured by the radio chip itself; read only while no packet is being sent or received. Shown here only, not sent as telemetry.",
+    "ui.pic_available"
+   ],
+   [
+    "Offset",
+    "Calibrates a reading: offset = reference value - sensor value (thermometer 21.0, sensor 22.5 -> -1.5). Stored per sensor and used everywhere: device, WebUI, app and telemetry."
+   ],
+   [
+    "Range (INA219)",
+    "Calibration preset for a 0.1 Ohm shunt: 32V 2A, 32V 1A or 16V 400mA. Power is sent in whole watts."
+   ],
+   [
+    "Telemetry",
+    "Basic (battery), Location and Sensors: who gets this node's telemetry when they ask. Disabled = nobody, On req = contacts you allowed (Tperm on the contact), Broadcast = anyone who asks. Nothing is sent unasked."
+   ]
+  ]
+ },
+ "contacts": {
+  "title": "Contacts settings",
+  "rows": [
+   [
+    "Auto Add",
+    "Enabled: every heard node is added; Overwrite oldest replaces the oldest when full. Disabled: Add types picks which types (USR/RPT/SRV/SNS) are still added. The WebUI has the same switch and the same five Add types."
+   ],
+   [
+    "AutoAdd Max Hops",
+    "Only add nodes up to this many hops away (0 = direct, - or empty = no limit)."
+   ],
+   [
+    "Manual add contact",
+    "Add a contact by public key and name without an advert (WebUI: + Add on the Contacts tab)."
+   ],
+   [
+    "Delete all",
+    "Delete All Contacts removes all, Delete All but Favs all except favourites; both also empty the discovered list and ask first."
+   ],
+   [
+    "Client Repeat",
+    "Enabled: this companion also repeats packets for other nodes (MeshCore 1.18). Default Disabled."
+   ],
+   [
+    "Repeater Online",
+    "A repeater or room counts as online when it was heard within this time (1 h to 3 d, default 24 h), by an advert, a message, an answer or a packet it passed on: green age badge in the list, Status line in the detail. Needs the clock."
+   ],
+   [
+    "Show Folders",
+    "On top (default): folders stand above the contacts. Own page: they have their own page between Contacts and Discovered."
+   ],
+   [
+    "Folders",
+    "Add makes a folder; mark one, then Up, Down, Name, Contacts (tick who belongs in it) or Del (asks first, its contacts stay). Up to 10. A contact is known by its key: deleted and heard again it is back in its folder. The phone app is not affected."
+   ],
+   [
+    "Trace Route",
+    "Open builds your own trace: pick repeaters in order from the list or on the map, with or without the way back, then Send trace (WebUI: the Map tab panel)."
+   ],
+   [
+    "Blocked",
+    "Open lists the blocked contacts and names (name, first 4 key bytes or name) with Unblock on each row; unblocking acts at once and the contact comes back only with its next advert or when you add it. Block a contact in its detail. Up to 24 entries (12 without PSRAM). WebUI: the Blocked list at the end of Mgmt > Contacts."
+   ],
+   [
+    "Telemetry",
+    "Who may read this node's telemetry (Base/Loc/Env) is set on Mgmt > Sensors."
+   ]
+  ]
+ },
+ "channels": {
+  "title": "Channels",
+  "rows": [
+   [
+    "Add / Join",
+    "Create a channel or join one by name and key. Public restores the public channel."
+   ],
+   [
+    "Folders",
+    "Folders and order of the channel list: tap a row, then Up, Down, Name or Folder; Add makes a folder, Del removes the marked one (asks first, its channels stay). Up to 10 folders, one per channel. The slot of a channel stays the same and the phone app is not affected. WebUI: Folders section on this page."
+   ],
+   [
+    "Scopes",
+    "A scope ties a channel message to a region: only repeaters of that region repeat it, the rest of the mesh stays quiet. Edit > Scan asks the repeaters in direct range (those that answer the scan, and those heard directly in the last 24 h) which regions they serve; add one with a tap. WebUI: Add Scope and Discover Regions on this page."
+   ],
+   [
+    "Default Scope",
+    "Scope for channels set to Def (WebUI: None). Clear removes it. Unscoped messages are repeated everywhere."
+   ],
+   [
+    "Per channel",
+    "Scope (Def, a region, or Unscoped when a default scope is set), Share the key, Del (asks first). A slot that gets another channel starts at Def."
+   ]
+  ]
+ },
+ "datetime": {
+  "title": "Date/Time",
+  "rows": [
+   [
+    "Date/Time",
+    "Local clock. Set enters it by hand (WebUI: pick date and time); a manual set wins until the next automatic sync."
+   ],
+   [
+    "Clock",
+    "24h or 12h (1:05p). Applies to every time shown on the device and in the WebUI, also the backup list; input fields (Set, quiet hours) keep their own format."
+   ],
+   [
+    "Date Order",
+    "Y-M-D, D.M.Y or M/D/Y for all dates shown on the device and in the WebUI, also the backup list (backup folder names keep their fixed DDMMYYYY form)."
+   ],
+   [
+    "GPS Time",
+    "Sync copies the GPS time once; without a valid time it keeps trying for 30 s. Valid: the receiver sends date and time and its clock runs steadily (without a fix it is checked for 20 s first)."
+   ],
+   [
+    "NTP",
+    "TimeZone (CET, UTC+2 or a POSIX string), server and how often to sync over WiFi: 1, 6, 12, 24, 48 h or once."
+   ],
+   [
+    "Sync Prio 1-3",
+    "Which sources may set the clock and in which order: Disabled, NTP, GPS or Message (sender time on incoming messages)."
+   ],
+   [
+    "NTP Status",
+    "Last successful NTP sync or the reason it did not work."
+   ]
+  ]
+ },
+ "alarm": {
+  "title": "Alarm",
+  "rows": [
+   [
+    "What it does",
+    "A message with your trigger phrase (e.g. SOS) sounds a siren and can show a blinking popup with the sender and the text after the phrase."
+   ],
+   [
+    "Alarm Seconds",
+    "Siren length (up to 999) and master switch: 0 = disabled; both triggers stay armed only while it is above 0."
+   ],
+   [
+    "Triggers",
+    "DM trigger and channel trigger, each with its phrase; channels and senders can be limited."
+   ],
+   [
+    "Match",
+    "Starts with (default: the message begins with the phrase), Contains (anywhere), Ends with, Exact (the whole message) or Whole word (anywhere, but not inside a longer word; always trimmed and case-insensitive: SOS fires on 'help SOS!', not on 'SOSO'). Same setting on the device and in the WebUI."
+   ],
+   [
+    "Senders",
+    "DM senders are matched by public key. Channel senders by node name only: anyone posting to the channel could use that name."
+   ],
+   [
+    "Alarm Sound",
+    "Wail, Police, Fire or Ambulance."
+   ],
+   [
+    "Blink on Alarm",
+    "Display: full-screen blinking popup with sender and text. Keyboard (T-Deck): blinks the keyboard light while the siren sounds. Both Disabled by default; Blink Interval 200 ms-5 s."
+   ],
+   [
+    "Silence",
+    "First touch anywhere stops the sound, a second touch closes the popup. On boards with a keyboard a key does the same."
+   ]
+  ]
+ },
+ "mqtt": {
+  "title": "MQTT",
+  "rows": [
+   [
+    "Steps",
+    "1. IATA code (the 3-letter airport code of your area). 2. Add a broker (Add, then pick one from the list). 3. Observer uplink Enabled. The state line names what is still missing, then shows how many brokers are connected."
+   ],
+   [
+    "Observer uplink",
+    "Reports heard radio frames and a periodic status to MeshCore analyzers (meshcore-analyzer.eu, LetsMesh, DutchMeshCore, MeshMapper, meshcore.ca) or your own broker. WiFi only."
+   ],
+   [
+    "Brokers",
+    "One row per broker in use (up to six) with its state; Open shows its settings, Add a new one. A preset (36 encrypted ones of the observer firmware, also MeshRank with its token) or Custom (wss/mqtts/ws/mqtt address, login none, password or JWT). As many connect at once as the memory allows; the others wait (low heap)."
+   ],
+   [
+    "Send",
+    "Per broker: All (default), No text (all except text messages: no direct messages and no channel messages; channel texts of public and hashtag channels are readable for the server), Adverts (only adverts). A custom list of packet types: Advanced > Types (all, notext, advert, none or names/numbers 0-15: req, response, txt_msg, ack, advert, grp_txt, grp_data, anon_req, path, trace, multipart, control, raw_custom). Status messages are always sent."
+   ],
+   [
+    "Same broker",
+    "A broker cannot be added twice (same host and port; path and login do not matter): Slot N already uses this broker. A stored config with two (backup, older build) keeps the slot that carries Coverage, else the lower number; the other one shows held: same broker and does not connect. If Coverage uses that broker with its own login, the slot can carry Coverage instead (Link: one connection)."
+   ],
+   [
+    "Carries Coverage",
+    "Custom broker with login Password or None: Yes = this slot also carries Mgmt > Coverage (one connection for both). It then logs in with the device's public key (lower case) as client id, as a CoreScope broker needs; its observer data stay. One slot only."
+   ],
+   [
+    "Remove",
+    "Removes the broker from its slot (asks first)."
+   ],
+   [
+    "Advanced",
+    "Hidden until Show: RX / TX packets (received ones; sent ones: all or only adverts), Status every (1-60 min, default 5), Packets / Status / Raw topic, Advert verify, Neighbours, Owner key / email; per slot: Broker id (type a preset id), Types list, Topic template {iata}/{device}/{token}/{type}, Audience (JWT), TLS verify, Token."
+   ],
+   [
+    "TLS verify",
+    "Custom slots: Enabled (default) checks the broker's certificate on wss/mqtts; Disabled accepts any certificate (self-signed brokers), still encrypted but the broker is not authenticated. Presets always verify."
+   ],
+   [
+    "Neighbours",
+    "Neighbours report (default Disabled): every 1, 12 or 24 h (default 24) the device asks the repeaters in direct range (zero-hop discover, then each one's regions) and publishes the list with signal, last heard and regions on .../neighbors of the observer slots. This sends on the radio."
+   ],
+   [
+    "Retry",
+    "A failed connection is retried every 15 s."
+   ],
+   [
+    "Needs",
+    "WiFi as the active connection and spare memory (about 4 KB per TLS broker, 34 KB free to connect); connections pause first when memory gets tight."
+   ]
+  ]
+ },
+ "about": {
+  "title": "About",
+  "rows": [
+   [
+    "About",
+    "What MC-Term is, the version of this firmware, the MeshCore version it is built on and the board it was built for."
+   ],
+   [
+    "Nothing is sent",
+    "The page only shows text. It makes no connection to the internet."
+   ]
+  ]
+ },
+ "coverage": {
+  "title": "Coverage",
+  "rows": [
+   [
+    "Steps",
+    "1. Instance: the https address of the CoreScope server. 2. A connection: Set up (reads the instance), or Connection = an MQTT slot that carries Coverage. 3. Coverage Enabled (asks first). The state line names what is still missing."
+   ],
+   [
+    "Coverage",
+    "Sends each node this radio hears directly, with this device's position, time and signal (plus radio statistics), to the broker of a CoreScope instance for its coverage map, as CoreDrive RX does. Default Disabled. Nothing extra is sent on the radio (except with Discover On); WiFi only."
+   ],
+   [
+    "Send",
+    "All (default), No text (all except text messages: no direct and no channel messages), Adverts (only adverts): the frames that become records. Without text messages the map gets about a third fewer records. Records already waiting follow the new choice."
+   ],
+   [
+    "Connection",
+    "MQTT slot N: that custom slot (login Password or None) carries the records, one connection for observer and coverage (needs the observer uplink on). Own RX login: Coverage's own connection with the RX broker, user and password. Change cycles through them."
+   ],
+   [
+    "Same broker",
+    "The own RX login on a broker that an MQTT slot uses: held: same broker (no second connection); Use links that slot instead. Advanced > Two connections Allowed runs both (for a separate RX account, about 20 KB more RAM). A preset or JWT slot cannot carry Coverage: then the second connection runs and the note says so. Set up / Import that finds a slot on its broker asks first: Use slot or No."
+   ],
+   [
+    "Position",
+    "The live GPS fix; without one (no receiver, GPS off, no fix) the location set under GPS, treated as parked and sent without accuracy. With neither: needs a location, Coverage cannot be switched on. The server shows your positions: use it only if that is fine for you."
+   ],
+   [
+    "Parked every",
+    "Parked from the start until the device moves 75 m, then again after 5 min within 75 m (a poor GPS fix widens the 75 m to twice its accuracy, so indoor scatter is not driving): one record per node per 1, 5, 10, 15 (default), 30 or 60 min. Moving: every reception."
+   ],
+   [
+    "State",
+    "off - missing: ... / ready to switch on; missing: a connection, MQTT on, IATA code; slot N: connected / connecting / paused; own login: connected, no wifi, retry (refused (login) = wrong RX user or password), waiting for memory, paused (low memory). Records: sent and waiting."
+   ],
+   [
+    "On CoreScope",
+    "What the instance shows for this device (its public coverage of the last 24 h): arriving, nothing in 24 h, or nothing although records were sent (the broker may refuse them: an ack proves nothing). Every 15 min while records are sent, and with Check."
+   ],
+   [
+    "CoreScope",
+    "Yellow section: everything about the remote CoreScope instance. RX broker, RX user, RX password: the same values as in CoreDrive RX's deployment (config.json mqttUrl, mqttUsername, mqttPassword); the password is stored encrypted and never shown."
+   ],
+   [
+    "Advanced",
+    "Hidden until Show: counters (sent, acked by the broker, lost, queued), SD store (boards with a card: records kept while the broker is away, up to 2 MB / 7 days, sent later while the screen is idle), TLS verify (Disabled accepts any broker certificate), Import from (a CoreDrive RX deployment URL), Two connections."
+   ],
+   [
+    "Memory",
+    "Allocated only while Coverage is on and has a way to the broker, freed when it is off or loses it. The own connection starts only with enough free memory and pauses before the MQTT slots when memory gets tight; the records wait meanwhile."
+   ]
+  ]
+ },
+ "update": {
+  "title": "Update",
+  "rows": [
+   [
+    "Updates",
+    "Off: no automatic check. Notify (default): checks about 1 min after start once WiFi and the clock are up, then every 24 h; a new version opens a prompt (View opens this page, Later waits for the next check). Auto: installs a new version by itself when nobody touched the device for 10 min, no backup, storage switch or WebUI transfer runs and the battery is above about 3.75 V (or there is none); with sound quiet hours set it waits for them, at most 24 h."
+   ],
+   [
+    "Source",
+    "Stable releases of github.com/dabeani/meshcoreterm only (no pre-releases), the file for this board. Never installs the same or an older version."
+   ],
+   [
+    "Check",
+    "Asks GitHub now; needs WiFi Station and a set clock. GitHub allows 60 checks per hour per network."
+   ],
+   [
+    "Install",
+    "Asks first, saves all data, downloads into the second firmware slot, checks size and SHA-256 checksum, saves again, switches and restarts. A red Cancel button on the progress screen (tap, or Enter / trackball click on the T-Deck) stops the download, nothing is installed; it disappears once the new image is being switched. If anything fails, the running firmware stays. Settings, contacts, channels and the identity are kept."
+   ],
+   [
+    "Later / Skip",
+    "Later: no reminder until the next check. Skip: no reminder for this version (Unskip undoes it); Install still works."
+   ],
+   [
+    "Safety",
+    "The written image is checked against the file before the restart. A new firmware that crashes, restarts or loses power within its first minute is replaced by the previous one at the next start."
+   ],
+   [
+    "SenseCAP",
+    "The RP2040 part row shows the state of the second chip. When it is behind, Install updates it: downloads its file, checks it, saves your data and sends it over; no restart, SD card and sensors pause meanwhile. After an online firmware update it follows by itself; Notify prompts, Auto installs it. An RP2040 image older than v0.9.16 needs its .uf2 file once over USB (user guide)."
+   ]
+  ]
+ },
+ "cameraandvoice": {
+  "title": "Camera and voice",
+  "rows": [
+   [
+    "Needs",
+    "Pictures and voice messages work only between boards with a dual-band radio (sub-GHz + 2.4 GHz, LR2021) on both ends, within 2.4 GHz range. Other boards cannot send or receive them.",
+    "ui.pic_available"
+   ],
+   [
+    "BOOT",
+    "Tap: take a picture and send it after a 2 s countdown on the display; a second tap in that time cancels it. Hold (0.4 s or longer): record a voice message while held, at most 15 s; release sends it. Beeps: rising at the start, falling at the end, one more when it has arrived. Double press: play the newest unheard voice message; BOOT or USER stops playback. Hold while a transfer runs: stops it.",
+    "ui.pic_available"
+   ],
+   [
+    "Symbols",
+    "The camera and record buttons in a WebUI chat appear only for a contact this board knows to be a dual-band board: after it answered one of our offers or sent us one. Send picture in the contact detail and Mgmt send work for every contact.",
+    "ui.pic_available"
+   ],
+   [
+    "Voice",
+    "Recorded with the board's microphone, Opus 16 kHz mono, Voice quality 8, 12 (default) or 16 kbit/s: about 23 KB for 15 s at 12 kbit/s. Record next to the camera button in a WebUI chat records on the board for this contact (Stop and send, or Cancel). Voice messages Off: no recording, none received. Microphone gain 0 to 33 dB (default 21): lower it when recordings are too loud or distorted, raise it for a speaker further away. While BOOT is held the display shows the seconds left and the microphone spectrum.",
+    "ui.pic_available"
+   ],
+   [
+    "Play",
+    "With Mgmt > Sound > Voice Autoplay Enabled (default) a received one plays by itself after the bell when a sound may play (see Sound help); otherwise, or with it Disabled, it waits. A received one rings a bell sound and shows the OLED line Voice from <name> and its length; while it waits unheard the top bar shows N voice and the LED flashes every 3 s. Play on the board: BOOT double press or Play on device; in the WebUI Play plays it in the browser (where the browser cannot, Play on device).",
+    "ui.pic_available"
+   ],
+   [
+    "Travel",
+    "The boards agree over the sub-GHz mesh (a few encrypted packets), switch to the 2.4 GHz channel, send the file in acknowledged, encrypted frames and both return to their sub-GHz settings, also after a failure or Stop. A board without voice support refuses a voice message (shown as contact does not support voice).",
+    "ui.pic_available"
+   ],
+   [
+    "Receive",
+    "Off (default) or From favourites, for pictures and voice messages: at most 6 in 10 minutes, up to 64 KB each, only with enough storage left. A received one appears in the chat with that contact (unread marker).",
+    "ui.pic_available"
+   ],
+   [
+    "Radio",
+    "2.4 GHz power, 2.4 GHz channel, Transfer modulation, LoRa SF, LoRa bandwidth and Longest transfer are on Mgmt > Radio (its help explains them).",
+    "ui.pic_available"
+   ]
+  ]
+ },
+ "tabcontacts": {
+  "title": "Contacts",
+  "rows": [
+   [
+    "List",
+    "All known nodes. Each row: name, node ID (its hash size), type USR/RPT/SVR/SNS, route F/D/xH, last heard (any sign of life, also a packet a repeater passed on), FAV (or TEL = telemetry allowed), GPS, red envelope = unread DM."
+   ],
+   [
+    "Sort",
+    "Tap the Contacts tab button again: Last heard, Last message, Distance, Favs only, Offline repeaters (only repeaters/rooms not heard within Repeater Online), A-Z. WebUI: the sort button in the header."
+   ],
+   [
+    "Folders",
+    "Grey rows with an arrow and a folder symbol: tap to open or close one. A contact in a folder stands only there. They are on top of the list or on a page of their own (Mgmt > Contacts > Show Folders)."
+   ],
+   [
+    "Search",
+    "Any words in any order: name, folder, type (repeater, room, sensor, user), start of the public key, fav, online, offline. Capital letters and accents do not matter. A hit in a folder shows the folder next to its name."
+   ],
+   [
+    "Discovered",
+    "Long-press the Contacts tab button (2 s) or swipe the list sideways (WebUI: arrows in the header; with folders on their own page it comes after them): nodes heard recently. Add makes one a contact, Del removes it from the list, Discover asks again."
+   ],
+   [
+    "Open",
+    "Tap a contact for its detail page."
+   ]
+  ]
+ },
+ "contactdetail": {
+  "title": "Contact detail",
+  "rows": [
+   [
+    "Info",
+    "Key, type, route, last heard, Online/Offline status of repeaters and rooms, GPS with range and bearing, telemetry and its permission, Ping/Trace results with SNR, stored route (Path) and the path of its last advert."
+   ],
+   [
+    "Buttons",
+    "Msg (chat) or Admin/Room, Telem (ask telemetry), Tperm (may it ask yours), Ping (repeater in direct range) or Map, Fav, Remove (asks first). WebUI: Send DM / Repeater Admin / Room Server, Favorite, Delete, Clear Path, Build Path on Map."
+   ],
+   [
+    "Folder",
+    "Puts the contact into a folder, a new one or none. One folder per contact."
+   ],
+   [
+    "Route",
+    "F = no stored route (messages flood), D = direct neighbour (also a contact last heard by a zero-hop advert, no stored route), xH = route over x repeaters."
+   ],
+   [
+    "Trace",
+    "Sends a trace along the stored route and back: SNR at each hop and the round trip. Only repeaters forward traces: a repeater is traced to itself, other nodes up to the last repeater of their route. Without a stored route only a repeater in direct range can be traced."
+   ],
+   [
+    "Find",
+    "Path discovery: a flood request the node answers with its route; Use stores it. Repeaters, room servers and sensors answer only nodes on their access list (log in once, guest is enough); a companion only if you are its contact and it shares telemetry with you."
+   ],
+   [
+    "Custom",
+    "Opens Trace route (from a repeater: as the first stop): add repeaters (list or map), with or without the way back, Send trace shows the SNR per stop. Up to 8 stops; only repeaters, never the same one twice in a row; a ! marks an ID shared with other repeaters or rooms."
+   ],
+   [
+    "Edit",
+    "Type a route: hex IDs in your hash size (Mgmt > Advert > Path Hash Mode), direct, or flood (forget the route)."
+   ],
+   [
+    "Map",
+    "Shows the stored route (or the last advert path) on the map: contact > repeaters > this device."
+   ],
+   [
+    "Paths",
+    "Path from here = the stored route, Advert path to here = how the last advert came; one row per hop, 1 = the first repeater on the way."
+   ],
+   [
+    "Hop names",
+    "A hop shows the only contact with its ID, or the only repeater when several share it; (3) = contacts with this ID. Open (or a tap on the row) opens that contact, Back returns. A contact opened from a chat or a message detail returns there with Back. -- (2) = several, no single repeater: Pick (or a tap on the row) lists them to choose one; -- = unknown. WebUI: click the underlined name or the -- (2) row."
+   ],
+   [
+    "ZeroPing / RSTPath",
+    "ZeroPing: 0-hop ping, only a repeater in direct range answers; it names the node by its first 1 or 2 ID bytes (Mgmt > Advert > Path Hash Mode) and asks first when other repeaters or rooms share them. RSTPath: forget the route (the next message floods and learns a new one)."
+   ],
+   [
+    "Remote CLI",
+    "Companions only: allow this contact to run CLI commands on your device. Disabled by default."
+   ],
+   [
+    "Block contact",
+    "Block asks first, then deletes the contact with its messages on this device and ignores its adverts and its channel messages (by name); adding it again (also from the phone app) is refused. Unblock in Mgmt > Contacts > Blocked."
+   ]
+  ]
+ },
+ "tabmsgs": {
+  "title": "Messages",
+  "rows": [
+   [
+    "Lists",
+    "Channels, DMs and Rooms: arrows or swipe on the header, or tap the Msgs tab button again. Bold border = unread."
+   ],
+   [
+    "Folders",
+    "Grey rows with an arrow and a folder symbol: tap to open or close one; the badge counts all channels inside. Make and sort them in Mgmt > Channels > Folders."
+   ],
+   [
+    "Join",
+    "Mgmt > Channels: Add channel (#name = hashtag channel, any other name = new private channel) or Join channel (secret key, then name). Long-press the Msgs tab button (2 s): join by key. WebUI: + Add on the channel list."
+   ],
+   [
+    "Scope badge",
+    "The scope name: blue = the channel's own scope, orange = the default scope, None = no scope, Unscp = repeated everywhere (see Mgmt > Channels)."
+   ]
+  ]
+ },
+ "chat": {
+  "title": "Chat",
+  "rows": [
+   [
+    "Header",
+    "Back, Read (mark all read), Newest (New), Custom/Qck (tap sends your QuickSend, hold shows it), Send (composer). DM: Del chat deletes the thread (asks first). WebUI: composer at the bottom."
+   ],
+   [
+    "Badges",
+    "[ok D 2r]: .. waiting / ok delivered / x failed, r1 retry, F flood / D direct / 3H hops, 2r repeats heard."
+   ],
+   [
+    "Tap",
+    "A message opens its detail; the <sender> opens the contact (in a room chat the post's author); a mention (a name written as @[Name] anywhere in a text, shown as the coloured name) opens that contact; a message that is only a meshcore:// contact or channel link offers to add it."
+   ],
+   [
+    "Sounds",
+    "In a direct chat with a person: keyboard page SND (after EMO: swipe, Sym key or Alt+S) or the WebUI emoji button > Send a sound. Beep, Duck, Clap, Bell or Whistle goes out at once as the short text [sound] duck; your draft stays. A board with a speaker or buzzer plays it when it arrives, instead of the message sound (buzzer: as tones), when Mgmt > Sound > Sound Effects is Enabled and All Sounds, quiet hours and When Connected allow it, at the Sound Volume. It is listed as [sound] duck; the WebUI shows Sound: Duck with Play. Other receivers show the text."
+   ]
+  ]
+ },
+ "msgdetail": {
+  "title": "Message detail",
+  "rows": [
+   [
+    "Shows",
+    "Full text, sender and receive time, route, scope, repeats, SNR, delivery."
+   ],
+   [
+    "Map",
+    "The Map button on the Path row (or a tap on the row) shows the route on the map: sender, repeaters, this device. Hops without a position are a dashed line labelled with their IDs (A1 B2 +3 = more), before the first or after the last known point a short dashed stub; an ID that several contacts share is marked ID? and each of them is drawn as a hollow circle."
+   ],
+   [
+    "Names",
+    "Tap the coloured sender name, a mentioned name in the text, the Device line (DM), a hop row or a Repeats row to open that contact; in a room chat the sender is the post's author. A hop ID opens a contact at once when it is unique, or when exactly one of its contacts is a repeater; when several share it, a list of them (name and type) opens and a tap on one opens that contact (the WebUI shows the same list). In a Repeats row with several candidates the names are coloured by type: repeater orange, room blue, sensor green, companion plain (darker in the light scheme)."
+   ],
+   [
+    "Back",
+    "A contact opened here (or from a chat) goes back to this message (or the chat) with Back, at the same place; a tab button leaves it as before."
+   ],
+   [
+    "Actions",
+    "Reply (channel messages), Resend (your own messages), Copy (the whole text), Del (asks first; with the key frame it starts on Cancel, without it Enter answers Cancel, and Back answers Cancel). Holding the text 1 s also copies it, a double-tap copies a word. Opening marks the message read."
+   ],
+   [
+    "Signal",
+    "Received messages: Frequency offset = how far the station heard last is away from this radio's frequency (a few hundred Hz are normal). Receiver gain = 13 of 13 is full; a lower value means a strong signal made the receiver turn itself down.",
+    "ui.msf_available"
+   ]
+  ]
+ },
+ "tabmap": {
+  "title": "Map",
+  "rows": [
+   [
+    "Badges",
+    "Text = contact name (cut short) or, with Mgmt > Map > Device Names Disabled, the hash ID. Fill = node type, border = hops. Yellow ring = selected (WebUI: the marker whose popup is open); the card bottom-left shows it, tap the card (or the selected badge again) to open the contact."
+   ],
+   [
+    "Hop colours",
+    "Border colour by hops, the same in the WebUI: direct = green, 1 = sky blue, 2 = periwinkle (blue-violet), 3 = violet, 4 = pink, 5 = orange, 6 or more = red, unknown = grey."
+   ],
+   [
+    "Controls",
+    "Drag pans, +/- zoom, arrows pan, ME centres on you. Several nodes on one spot: tap again to cycle (2/3)."
+   ],
+   [
+    "Path",
+    "A message or contact path stays drawn until you leave the Map tab."
+   ]
+  ]
+ },
+ "mgmtoverview": {
+  "title": "Management",
+  "rows": [
+   [
+    "Pages",
+    "Tap a tile to open its settings; the arrows in a page header go to the neighbouring page."
+   ],
+   [
+    "Help",
+    "Every page has a ? in its header with the explanation of its rows."
+   ]
+  ]
+ }
+}

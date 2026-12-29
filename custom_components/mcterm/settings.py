@@ -69,6 +69,7 @@ SETTINGS = (
     Setting("ui", "sound_boot", "switch", "Start sound", needs="sound_available"),
     Setting("ui", "sound_dm", "switch", "Direct message sound", needs="sound_available"),
     Setting("ui", "sound_ch", "switch", "Channel sound", needs="sound_available"),
+    Setting("ui", "sound_mention", "switch", "Mention sound", needs="sound_available"),
     Setting("ui", "sound_ack", "switch", "Delivery sound", needs="sound_available"),
     Setting("ui", "sound_vol", "select", "Volume", needs="sound_available", options={1: "Low", 2: "Medium", 3: "High"}),
     Setting("ui", "map_names", "switch", "Names on the map", needs="scr_w"),
@@ -118,7 +119,7 @@ def setup_settings(
 
     @callback
     def discover(what: set[str] | None = None) -> None:
-        new = [s for s in SETTINGS if s.type == kind and s.key not in known and hub.connected and s.present(hub)]
+        new = [s for s in SETTINGS if s.type == kind and s.key not in known and hub.available and s.present(hub)]
         if new:
             known.update(s.key for s in new)
             async_add_entities(cls(hub, s) for s in new)

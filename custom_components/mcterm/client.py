@@ -23,7 +23,8 @@ _LOGGER = logging.getLogger(__name__)
 PROTOCOL = 5
 SECTIONS = ("status", "settings", "channels", "contacts", "messages", "tele")
 # Section a live frame belongs to (every frame is acknowledged, the board counts them).
-FRAME_SECTION = {**{s: s for s in SECTIONS}, "contactsDelta": "contacts"}
+ON_DEMAND = ("debug", "log")  # read once when a page asks: Stats and Log
+FRAME_SECTION = {**{s: s for s in (*SECTIONS, *ON_DEMAND)}, "contactsDelta": "contacts"}
 IDLE_TIMEOUT = 15  # the board sends something every few seconds; silent twice = gone (power off, restart)
 
 
@@ -85,6 +86,7 @@ class McTermClient:
         self._ids = itertools.count(1)
         self._waiting: list[str] = []
         self._sync_id = ""
+        self._reading = asyncio.Lock()
         self._was_ready = False
         self._contacts_stage: dict[str, dict[str, Any]] = {}
         self.ready = asyncio.Event()
@@ -95,6 +97,8 @@ class McTermClient:
         self.ui: dict[str, Any] = {}
         self.channels: list[dict[str, Any]] = []
         self.layout: list[dict[str, Any]] = []  # folders and order of the channel list; empty = the firmware has none
+        self.folders: list[dict[str, Any]] = []  # contact folders: number (a contact has it in "fo") and name
+        self.tools: dict[str, Any] = {}  # last results of trace, ping, find path and region discovery
         self.regions: list[str] = []
         self.blocked: list[dict[str, Any]] = []
         self.presets: list[list[str]] = []
@@ -114,7 +118,7 @@ class McTermClient:
 
     # --- what stays readable while the board is off ----------------------------------------------------------------
 
-    _SAVED = ("status", "node", "ui", "channels", "layout", "regions", "default_scope", "blocked", "presets", "contacts", "tele")
+    _SAVED = ("status", "node", "ui", "channels", "layout", "folders", "regions", "default_scope", "blocked", "presets", "contacts", "tele")
 
     def dump(self) -> dict[str, Any]:
         """Everything known about the board."""
@@ -270,14 +274,26 @@ class McTermClient:
             ]
         )  # fmt: skip
 
-    async def command(self, cmd: str, **fields: Any) -> dict[str, Any]:
+    async def command(self, cmd: str, wait: float = 15, **fields: Any) -> dict[str, Any]:
         """Run a command and return the board's answer."""
         request_id = f"ha-{next(self._ids)}"
+        return await self._ask({"cmd": cmd, **fields, "id": request_id, "requestId": request_id}, wait)
+
+    async def read(self, section: str) -> dict[str, Any]:
+        """The content of a section that is not kept up to date."""
+        async with self._reading:
+            if not self.ready.is_set():
+                raise McTermError("not connected")
+            self._sync_id = f"ha-{next(self._ids)}"
+            return await self._ask({"cmd": "sync", "section": section, "requestId": self._sync_id}, 15)
+
+    async def _ask(self, message: dict[str, Any], wait: float) -> dict[str, Any]:
+        request_id = message["requestId"]
         future: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
         try:
-            await self._send({"cmd": cmd, **fields, "id": request_id, "requestId": request_id})
-            async with asyncio.timeout(15):
+            await self._send(message)
+            async with asyncio.timeout(wait):
                 answer = await future
         except TimeoutError as err:
             raise CommandError("no answer from the board") from err
@@ -335,6 +351,12 @@ class McTermClient:
             self._on_delete(str(frame.get("kind")), int(frame.get("ring", -1)))
         elif event == "heard":
             self._on_heard([{**{k: frame.get(k) for k in ("name", "type", "hops", "gps")}, "pubKey": frame.get("pub"), "seen": time.time()}])
+        elif event == "pathtools":
+            self.tools.update({k: frame.get(k) or {} for k in ("trace", "disc", "ping")})
+            self._on_change({"tools"})
+        elif event == "region_disc":
+            self.tools["regions"] = {k: frame.get(k) for k in ("state", "repeaters", "answered", "names")}
+            self._on_change({"tools"})
         elif event == "readack":
             self._on_read(str(frame.get("kind")), str(frame.get("key") or ""))
 
@@ -344,8 +366,9 @@ class McTermClient:
         for key, section in FRAME_SECTION.items():
             if (payload := frame.get(key)) is None:
                 continue
-            changed.add(section)
-            self._apply(key, payload, live=not request_id)
+            if section not in ON_DEMAND:
+                changed.add(section)
+                self._apply(key, payload, live=not request_id)
             await self._send(
                 {
                     "cmd": "section_ack",
@@ -373,6 +396,8 @@ class McTermClient:
                 if self._waiting and self._waiting[0] == section:
                     self._waiting.pop(0)
                     await self._sync_next()
+                elif (future := self._pending.get(request_id)) and not future.done():
+                    future.set_result({**payload, "ok": True})
         if changed and self.ready.is_set():
             self._on_change(changed)
 
@@ -387,6 +412,7 @@ class McTermClient:
         elif key == "channels":
             self.channels = [c for c in payload.get("channels", []) if c.get("name")]
             self.layout = [r for r in payload.get("layout") or [] if isinstance(r, dict)]
+            self.folders = [{"id": f["f"], "name": str(f.get("n") or "")} for f in payload.get("ctFolders") or [] if f.get("f")]
             self.regions = [r["name"] for r in payload.get("regions", []) if r.get("name")]
             self.default_scope = str(payload.get("defaultScope") or "")
             self.blocked = [{"name": str(b.get("n") or ""), "key": str(b.get("k") or "")} for b in payload.get("blocks") or []]

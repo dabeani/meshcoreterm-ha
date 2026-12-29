@@ -24,7 +24,7 @@ async def async_setup_entry(
 
     @callback
     def discover(what: set[str] | None = None) -> None:
-        if not hub.connected:
+        if not hub.available:
             return
         now = {c["name"]: McTermChannelNotify(hub, c["name"]).unique_id for c in hub.client.channels}
         # Deleted on the board, also while Home Assistant was away: its entity goes too.

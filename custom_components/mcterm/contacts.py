@@ -59,12 +59,15 @@ class ContactLog:
         self.rows = {row["pubKey"]: row for row in ((await self.store.load()) or {}).get("contacts", [])}
 
     @callback
-    def seen(self, heard: Iterable[dict[str, Any]], listed: bool = False) -> None:
-        """Take over nodes. listed: contacts of the board, which already passed its own rules for hops."""
+    def seen(self, heard: Iterable[dict[str, Any]], listed: bool = False) -> list[dict[str, Any]]:
+        """Take over nodes and return those not known before.
+
+        listed: contacts of the board, which already passed its own rules for hops.
+        """
         options = log_options(self._options())
         if not options[CONF_LOG]:
-            return
-        now, changed, new = int(time.time()), [], False
+            return []
+        now, changed, new = int(time.time()), [], []
         for node in heard:
             key = str(node.get("pubKey") or "").lower()
             kind = int(node.get("type") or 0)
@@ -93,13 +96,15 @@ class ContactLog:
             if row != old:
                 self.rows[key] = row
                 changed.append(key)
-                new = new or old is None
+                if old is None:
+                    new.append(row)
         if not changed:
-            return
+            return []
         if new:
             self.trim()
         self._push({"type": "known", "rows": [self.rows[k] for k in changed if k in self.rows]})
         self.store.changed()
+        return new
 
     @callback
     def trim(self) -> None:
