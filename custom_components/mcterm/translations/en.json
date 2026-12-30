@@ -37,6 +37,7 @@
       "cannot_connect": "No connection. Is the device on, in the same network, and its WebUI enabled?",
       "ha_disabled": "Home Assistant is disabled on the device (Mgmt > UI).",
       "browser_active": "The WebUI of the device is open in a browser. Close it, wait a minute and try again.",
+      "ha_busy": "Another Home Assistant is already connected to this device. The device serves one at a time.",
       "no_id": "The firmware of this device is too old: update MC-Term first."
     },
     "abort": {

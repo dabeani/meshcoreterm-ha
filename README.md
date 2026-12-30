@@ -284,6 +284,8 @@ contacts and channels or sounds per channel, appear by themselves after the devi
 - Removing the device in Home Assistant deletes its messages and contacts there.
 - It uses one connection of the WebUI. A board without extra memory (Cardputer-Adv, Heltec V3) has no room for both: while its
   WebUI is open in a browser, Home Assistant shows the device as not connected; it reconnects by itself about a minute later.
+- A device serves one Home Assistant at a time. A second one is told "Another Home Assistant is connected" and gets in when the
+  first one has disconnected (firmware from v0.9.18).
 - The PIN and the messages travel unencrypted in your network, as with the WebUI. Use it only in a network you trust.
 - **Not found or not connected?** Look at **Mgmt > UI > HA Status** on the device: "No WiFi", "WebUI is off",
   "Waiting", "Paused (WebUI open)" or "Connected" with the address of Home Assistant.

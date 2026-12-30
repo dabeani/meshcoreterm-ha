@@ -37,6 +37,7 @@
       "cannot_connect": "Keine Verbindung. Ist das Gerät an, im selben Netz und die WebUI eingeschaltet?",
       "ha_disabled": "Home Assistant ist am Gerät ausgeschaltet (Mgmt > UI).",
       "browser_active": "Die WebUI des Geräts ist in einem Browser offen. Schließen, eine Minute warten und nochmal versuchen.",
+      "ha_busy": "Mit diesem Gerät ist schon ein anderes Home Assistant verbunden. Das Gerät bedient nur eines.",
       "no_id": "Die Firmware dieses Geräts ist zu alt: zuerst MC-Term aktualisieren."
     },
     "abort": {

@@ -24,7 +24,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
-from .client import BrowserFirst, InvalidPin, LinkDisabled, McTermError, probe
+from .client import BrowserFirst, InvalidPin, LinkDisabled, McTermError, OtherHomeAssistant, probe
 from .const import (
     ACTIVITIES,
     CONF_ACTIVITY,
@@ -90,6 +90,8 @@ class McTermConfigFlow(ConfigFlow, domain=DOMAIN):
             errors["base"] = "ha_disabled"
         except BrowserFirst:
             errors["base"] = "browser_active"
+        except OtherHomeAssistant:
+            errors["base"] = "ha_busy"
         except McTermError as err:
             errors["base"] = "no_id" if str(err) == "no_id" else "cannot_connect"
         return None

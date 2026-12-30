@@ -26,6 +26,8 @@ SECTIONS = ("status", "settings", "channels", "contacts", "messages", "tele")
 ON_DEMAND = ("debug", "log")  # read once when a page asks: Stats and Log
 FRAME_SECTION = {**{s: s for s in (*SECTIONS, *ON_DEMAND)}, "contactsDelta": "contacts"}
 IDLE_TIMEOUT = 15  # the board sends something every few seconds; silent twice = gone (power off, restart)
+SECTION_TIMEOUT = 60  # each frame of the first sync arrives within seconds
+BUSY_RETRY = 300.0  # another Home Assistant holds the board: every try costs the board a connection, so ask rarely
 
 
 class McTermError(Exception):
@@ -46,6 +48,10 @@ class WrongBoard(McTermError):
 
 class BrowserFirst(McTermError):
     """A small board has room for a browser or Home Assistant, not for both."""
+
+
+class OtherHomeAssistant(McTermError):
+    """The board serves one Home Assistant at a time and another one is connected."""
 
 
 class CommandError(McTermError):
@@ -86,6 +92,7 @@ class McTermClient:
         self._ids = itertools.count(1)
         self._waiting: list[str] = []
         self._sync_id = ""
+        self._sync_started = 0.0
         self._reading = asyncio.Lock()
         self._was_ready = False
         self._contacts_stage: dict[str, dict[str, Any]] = {}
@@ -175,6 +182,7 @@ class McTermClient:
             self._on_change({"connection"})
             return
         self._sync_id = f"ha-{next(self._ids)}"
+        self._sync_started = time.monotonic()
         await self._send({"cmd": "sync", "section": self._waiting[0], "requestId": self._sync_id})
 
     async def run_once(self) -> None:
@@ -197,6 +205,10 @@ class McTermClient:
                         await self._send({"cmd": "ping"})
                         continue
                     asked = False
+                    # The board's pings keep this loop turning also when a section never comes (a board short of
+                    # memory holds it back): without a limit the device stayed "synchronizing" for hours.
+                    if self._waiting and time.monotonic() - self._sync_started > SECTION_TIMEOUT:
+                        raise McTermError(f"the board did not send its {self._waiting[0]}, trying again")
                     if message.type is not aiohttp.WSMsgType.TEXT:
                         raise McTermError("connection closed by the board")
                     try:
@@ -223,6 +235,7 @@ class McTermClient:
         """Keep the session up until cancelled."""
         delay = 2.0
         while True:
+            busy = False
             try:
                 await self.run_once()
             except InvalidPin as err:
@@ -231,6 +244,9 @@ class McTermClient:
                 return
             except LinkDisabled as err:
                 self.last_error = str(err)
+            except OtherHomeAssistant as err:
+                self.last_error = str(err)
+                busy = True
             except McTermError as err:
                 if str(err) != self.last_error:
                     _LOGGER.debug("%s: %s", self.host, err)
@@ -240,7 +256,7 @@ class McTermClient:
             if self._was_ready:
                 delay, self._was_ready = 2.0, False
                 self._on_change({"connection"})  # now with the reason
-            await asyncio.sleep(delay + random.random())
+            await asyncio.sleep((BUSY_RETRY if busy else delay) + random.random())
             delay = min(delay * 1.7, 30.0)
 
     async def logout(self) -> None:
@@ -344,6 +360,8 @@ class McTermClient:
                 raise LinkDisabled("Home Assistant is switched off on the board (Mgmt > UI)")
             if code == "browser_active":
                 raise BrowserFirst("Paused: the WebUI of the board is open in a browser")
+            if code == "ha_busy":
+                raise OtherHomeAssistant("Another Home Assistant is connected to the board")
             raise McTermError(code)
         elif event in ("rx_radio", "tx_radio", "tx"):
             self._on_radio(event != "rx_radio")
@@ -381,6 +399,7 @@ class McTermClient:
             )
             if not request_id or request_id != self._sync_id:
                 continue
+            self._sync_started = time.monotonic()  # the limit is per frame: a long contact list comes in pages
             if section == "contacts" and payload.get("more"):
                 await asyncio.sleep(0.05)
                 await self._send(
