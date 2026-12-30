@@ -141,6 +141,7 @@ PAGES: list[dict[str, Any]] = [
         head("Identity"),
         info("Device ID", "status.device_id"), info("Public Key", "status.pubKey"),
         info("SD card", "status.sd_card", "status.sd_card"), info("Primary Disk", "status.disk"), info("Storage", "status.storage"),
+        info("Settings Memory", "status.settings_memory", "status.settings_memory"),
         hint("Private key, identities, Primary Disk and Format SD: on the device or in its own WebUI."),
         head("Actions"),
         act("System", ["Reboot", "reboot", "", "r", "Reboot now?"],
@@ -573,6 +574,8 @@ def readings(node: dict[str, Any], ui: dict[str, Any], status: dict[str, Any], i
     out["disk"] = "SD Card" if status.get("prefsPrimaryStore") == 1 else "Internal"
     if total:
         out["storage"] = f"{out['disk']} · {used / 1048576:.1f} / {total / 1048576:.1f} MB ({round(used * 100 / total)}% used)"
+    if (free := status.get("settingsFreePct")) is not None:   # device firmware from v0.9.18 on
+        out["settings_memory"] = f"{free}% free"
     out["sd_card"] = {0: "No SD card", 2: "SD card needs formatting", 3: "SD card error", 5: "RP2040 link down"}.get(ui.get("sd_card_state"), "")
     out["device_id"] = str(status.get("pubKey") or "")[: 2 * id_bytes].upper()
     out["lock"] = {1: "PIN", 2: "Pattern"}.get(ui.get("sec_lock_type"), "Disabled")

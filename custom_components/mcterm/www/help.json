@@ -19,6 +19,10 @@
     "MCTerm vX.Y.Z (MeshCore vX.Y.Z): the MC-Term release and the MeshCore version it is based on. Build: git commit and build hash (the same on every board built from the same source). WebUI also: Image, this board's binary hash."
    ],
    [
+    "Settings Memory",
+    "How much of the memory for settings is still free. Names, regions, folders, blocked contacts and MQTT brokers take the most. A new entry is refused with 'Settings memory is full' while there is too little room; every setting keeps its value. Delete what you do not need, or use the SD card as Primary Disk."
+   ],
+   [
     "Reboot / Shutdown",
     "Tap twice within 5 s. Both save everything first; if saving fails you are told, and a second press within 15 s goes ahead anyway. Shutdown powers off; wake with the reset button or power switch."
    ],
