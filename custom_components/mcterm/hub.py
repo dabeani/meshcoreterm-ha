@@ -108,6 +108,8 @@ class McTermHub:
         self.id: str = entry.unique_id or entry.entry_id
         self.signal = f"{DOMAIN}_{entry.entry_id}"
         self.history: dict[str, dict[str, Any]] = {}
+        self.backup_file: dict[str, Any] = {}  # the device's answer about its backup file; empty = it offers none
+        self._backup_access: int | None = None  # HA Access when that was asked
         self.colors: dict[str, int] = {}  # name -> colour, kept as long as one of its messages is
         self._cut = 0  # time of the newest message dropped by the limit: the board may still list older ones
         # Open pages survive a reload of the entry: the next hub finds them here.
@@ -367,6 +369,8 @@ class McTermHub:
             self._update_device()
         if "settings" in what and self.connected and CONF_NEWEST_TOP in self.entry.options and "msg_newest_top" in self.client.ui:
             self.entry.async_create_background_task(self.hass, self._hand_over_newest_top(), f"mcterm {self.client.host} order")
+        if "settings" in what and self.connected and self._backup_access not in (None, self.access):
+            self.entry.async_create_background_task(self.hass, self._ask_backup_again(), f"mcterm {self.client.host} backup")
         if {"settings", "channels", "contacts", "connection"} & what and status:
             self._state.changed()
         if self.hass.is_stopping:
@@ -384,6 +388,21 @@ class McTermHub:
         await self.client.missed()
         self._quiet = False
         await self.client.load_presets()
+        await self._ask_backup()
+        self.push({"type": "changed", "what": ["settings"]})
+
+    async def _ask_backup(self) -> None:
+        """Whether the device offers a backup file to Home Assistant: only its answer tells."""
+        self._backup_access = self.access
+        try:
+            answer = await self.client.command("bakfile", action="status")
+        except McTermError as err:  # older firmware, or HA Access does not allow it
+            _LOGGER.debug("%s: backup file: %s", self.client.host, err)
+            answer = {}
+        self.backup_file = answer if answer.get("offer") else {}
+
+    async def _ask_backup_again(self) -> None:
+        await self._ask_backup()
         self.push({"type": "changed", "what": ["settings"]})
 
     @callback
@@ -829,7 +848,7 @@ class McTermHub:
     def settings_view(self) -> dict[str, Any]:
         """Values of the Mgmt pages."""
         node, ui = shown(self.client.node, self.client.ui)
-        ui = {**ui, "msg_newest_top": int(self.newest_top)}
+        ui = {**ui, "msg_newest_top": int(self.newest_top), "backup_file": int(bool(self.backup_file)), "backup_card": int(bool(self.backup_file.get("card")))}
         status = readings(self.client.node, self.client.ui, self.client.status, self.id_bytes)
         return {"node": node, "ui": ui, "ha": self.alarm.settings, "status": status, "presets": self.client.presets, "blocked": self.client.blocked}
 
@@ -889,6 +908,16 @@ class McTermHub:
                 key, _, blocked = value.partition(" ")  # entries of a name only have no key
                 await self._newer_command("channel", action="unblock", k=key, n=blocked)
         return None
+
+    async def backup(self, action: str, fields: dict[str, Any]) -> dict[str, Any]:
+        """One step of the backup file (Mgmt > Backup). The device builds, checks and applies it; here its bytes pass
+        through. The fields hold the password and the file: never log them. Errors are the device's own words."""
+        self._require(ACCESS_FULL)
+        try:
+            answer = await self.client.command("bakfile", action=action, **fields)
+        except McTermError as err:
+            raise HomeAssistantError(str(err)) from err
+        return {k: v for k, v in answer.items() if k not in ("ev", "id", "ok")}
 
     async def trace_route(self, keys: list[str], back: bool, force: bool) -> None:
         """Trace along repeaters in the given order; the result comes as an event."""

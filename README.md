@@ -267,8 +267,12 @@ Choose it on the device under **Mgmt > UI > HA Access**:
 | Full (default) | yes | yes | yes |
 
 These stay on the device and in its own WebUI, on purpose: passwords, PINs and keys (Home Assistant neither stores nor shows
-them), WiFi networks, broker logins, files, pictures and voice messages, backups, installing a firmware by hand, and logging in to
-rooms and repeaters.
+them), WiFi networks, broker logins, files, pictures and voice messages, the backup slots on the SD card, installing a firmware
+by hand, and logging in to rooms and repeaters.
+
+**Mgmt > Backup** exports and imports the password-protected backup file of the device (parts of your choice, among them the
+identity). It is there for administrators with HA Access = Full, when the firmware on the device offers it to Home Assistant. An
+import replaces data on the device and restarts it.
 
 Home Assistant only offers what the firmware on the device supports. Functions of a newer firmware, such as folders for
 contacts and channels or sounds per channel, appear by themselves after the device is updated.

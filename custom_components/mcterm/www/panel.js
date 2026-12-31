@@ -78,7 +78,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
 .leaflet-tooltip.lbl{background:#000c;color:#fff;border:1px solid #fff5;border-radius:3px;padding:0 4px;font-size:10px;line-height:15px;box-shadow:none}.leaflet-tooltip.lbl:before{display:none}
 .pop{display:flex;flex-direction:column;gap:6px}.pop b{font-size:14px}
 .ov{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#000a;padding:12px}.dlg{width:min(420px,100%);max-height:100%;overflow-y:auto;padding:14px;background:var(--pn);border:1px solid var(--ac);border-radius:6px;display:flex;flex-direction:column;gap:9px;box-shadow:0 12px 40px #000}
-.dlg h2{margin:0;font-size:14px}.dlg p{margin:0;color:#b9c8e2;font-size:12px}.dlg label{display:flex;flex-direction:column;gap:3px;color:var(--mu);font-size:11px}.dlg .row{display:flex;gap:6px;justify-content:flex-end}.dlg .bad{color:#ff9090}.dlg .opt{text-align:left;min-height:30px}
+.dlg h2{margin:0;font-size:14px}.dlg p{margin:0;color:#b9c8e2;font-size:12px}.dlg label{display:flex;flex-direction:column;gap:3px;color:var(--mu);font-size:11px}.dlg .row{display:flex;gap:6px;justify-content:flex-end}.dlg .bad{color:#ff9090}.dlg .opt{text-align:left;min-height:30px}.dlg .ck{flex-direction:row;align-items:center;gap:8px;color:var(--tx);font-size:12px;cursor:pointer}.dlg .ck input{flex:none;min-width:0;min-height:0;margin:0}.dlg .ck span{flex:1}.dlg .ck small{color:var(--mu)}.dlg .head{display:flex;justify-content:space-between;align-items:center}.dlg .warn{color:#f5c542}
 .nt{position:absolute;left:50%;transform:translateX(-50%);bottom:62px;z-index:20;max-width:92%;padding:8px 14px;border-radius:5px;border:1px solid var(--gn);background:#0d3520;color:#d8ffe6;cursor:pointer}.nt.bad{border-color:var(--rd);background:#3a1818;color:#ffd8d8}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:6px}.sens{background:var(--pn);border:1px solid var(--ln);border-radius:4px;padding:8px;text-align:left;cursor:pointer}.sens:hover{border-color:var(--ac)}.sens .top{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}.sens .top b{font-size:16px;color:#6eff9c;white-space:nowrap}.sens svg,.sens .noh{width:100%;height:60px;display:block;background:#0c1420;border:1px solid var(--ln)}.sens .noh{display:grid;place-items:center;color:var(--mu);font-size:11px}.sens .ends{display:flex;justify-content:space-between;color:var(--mu);font-size:10px;margin-top:3px}
 
@@ -911,7 +911,7 @@ class McTermPanel extends HTMLElement {
     const step = (n) => btn(n < 0 ? "◀" : "▶", () => this.open(tiles[at + n].id), "", { disabled: !tiles[at + n], ariaLabel: n < 0 ? "Previous page" : "Next page" });
     this.save = btn("Save", () => this.saveAll(), "p", { disabled: true, hidden: !(page.rows || []).some((r) => r.k && this.has(r)) });
     this.rows = div("mc");
-    this.main.replaceChildren(div("hdr", btn("▦", () => this.open(null), "", { ariaLabel: "Overview", title: "Overview" }), step(-1), el("span", { className: "htl mid", textContent: page.title }), this.save, page.id === "ha" ? null : this.helpButton(page.id), step(1)), this.rows);
+    this.main.replaceChildren(div("hdr", btn("▦", () => this.open(null), "", { ariaLabel: "Overview", title: "Overview" }), step(-1), el("span", { className: "htl mid", textContent: page.title }), this.save, ["ha", "backup"].includes(page.id) ? null : this.helpButton(page.id), step(1)), this.rows);
     this.fillPage(page);
   }
   // Live values change in place; the page is drawn again only when nobody is typing.
@@ -928,7 +928,7 @@ class McTermPanel extends HTMLElement {
   }
   line(label, ...kids) { return div("kr", el("div", { className: "kk", textContent: label }), div("kc", ...kids)); }
   fillPage(page) {
-    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows(), stats: () => this.statRows(), log: () => this.logRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? this.rowsOf(page).map((r) => this.row(r)) : [];
+    const mine = page.id === "ha", own = { ha: () => this.haRows(), channels: () => this.channelRows(), sensors: () => this.sensorRows(), stats: () => this.statRows(), log: () => this.logRows(), backup: () => this.backupRows() }[page.id]?.() || [], rows = !mine && this.board.admin ? this.rowsOf(page).map((r) => this.row(r)) : [];
     const more = page.id === "contacts" ? [...(this.board.tools ? this.contactFolderRows() : []), div("sh", "Blocked"), ...(this.board.settings.blocked.length ? this.board.settings.blocked.map((b) => this.line(b.name || b.key, btn("Unblock", () => this.act("action", { name: "unblock", value: b.key + " " + b.name }, "Unblocked"), "", { disabled: !this.canEdit }))) : [div("emp", "Nobody is blocked")])] : [];
     const note = !mine && page.id !== "sensors" && !["ha_alarm", "stats", "log", "about"].includes(page.id) && !this.canEdit ? [div("hlp", this.why + ": values can be read, not changed.")] : [];
     this.rows.replaceChildren(...note, ...own, ...rows, ...more); this.saveState();
@@ -1188,6 +1188,126 @@ class McTermPanel extends HTMLElement {
       div("hlp", "Automations and this page always get everything. Without \"Every dropout\" the entities keep their values for two minutes when the connection is lost."),
       div("sh", "Access"), this.line("Who may use this page", drop(b.share, [["admin", "Administrators only"], ["read", "All users, read only"], ["write", "All users, read and write"]], (v) => save({ share: v }))), div("hlp", "Direct messages are included. Mgmt stays with administrators."),
       this.line("WebUI of the device", el("a", { href: "http://" + b.host, target: "_blank", rel: "noreferrer", textContent: "Open", style: "color:#8cc8ff" }), el("span", { className: "u", textContent: "files, backups, passwords, firmware upload" }))];
+  }
+
+  // --- Mgmt > Backup: one password-protected file. The device builds, checks and applies it; the page moves its bytes ---
+  backupRows() {
+    const off = { disabled: !this.canEdit, title: this.canEdit ? "" : this.why };
+    return [div("sh", "Backup file"), div("ab", btn("Export…", () => this.backupExport(), "p", off), btn("Import…", () => this.backupImport(), "", off)),
+      div("hlp", `One file with the parts you tick (identity, contacts, channels, settings), protected by a password you choose. Keep it on this computer${+this.value("ui.backup_card") ? " or on the SD card" : ""} and bring it back on this or another board.`)];
+  }
+  // One dialog for both directions; null when it was cancelled.
+  backupForm({ title, text, parts, partsTitle, files, pw, repeat, pwMin = 8, card, warn, yes }) {
+    return new Promise((ok) => {
+      const choice = (type, name, value, checked, ...label) => el("label", { className: "ck" }, el("input", { type, name, value, checked }), ...label);
+      const secret = (placeholder) => el("input", { type: "password", autocomplete: "new-password", placeholder, ariaLabel: placeholder });
+      const ticks = (parts || []).map((c) => choice("checkbox", "part", c.k, true, el("span", { textContent: c.l }), c.sub ? el("small", { textContent: c.sub }) : ""));
+      const boxes = ticks.map((x) => x.firstChild), every = () => boxes.every((b) => b.checked);
+      const all = btn("", () => { const on = !every(); for (const b of boxes) b.checked = on; label(); });
+      const label = () => (all.textContent = every() ? "Select none" : "Select all");
+      for (const b of boxes) b.onchange = label;
+      label();
+      const file = files && el("input", { type: "file", accept: ".mcbak", ariaLabel: "Backup file", onclick: () => (up.firstChild.checked = true) });
+      const up = files && choice("radio", "src", "upload", true, "File on this computer");
+      const sd = files?.length ? choice("radio", "src", "sd", false, "File on the SD card") : null;
+      const name = sd && el("select", { ariaLabel: "File on the SD card", onfocus: () => (sd.firstChild.checked = true) }, ...files.map((f) => el("option", { value: f.n, textContent: `${f.n} (${Math.max(1, Math.round(f.b / 1024))} KB)` })));
+      const dest = card ? [el("p", { textContent: "Save to" }), choice("radio", "dest", "download", true, "This computer"), choice("radio", "dest", "sd", false, "SD card")] : [];
+      const word = pw && secret(`Password (at least ${pwMin} characters)`), again = repeat && secret("Repeat the password"), bad = el("p", { className: "bad", role: "alert" });
+      const submit = () => {
+        const say = (t) => (bad.textContent = t), from = sd?.firstChild.checked ? "sd" : "upload";
+        const v = { cats: boxes.filter((b) => b.checked).map((b) => b.value).join(","), pw: word ? word.value : "", dest: dest[2]?.firstChild.checked ? "sd" : "download", src: from, name: from === "sd" ? name.value : "", file: files && from === "upload" ? file.files[0] : null };
+        if (parts && !v.cats) return say("Tick at least one part");
+        if (files && from === "upload" && !v.file) return say("Choose a backup file");
+        if (word && (v.pw.length < pwMin || v.pw.length > 64)) return say(`Password: ${pwMin} to 64 characters`);
+        if (again && again.value !== v.pw) return say("The two passwords differ");
+        done(v);
+      };
+      const box = this.dialog(title, text ? el("p", { textContent: text }) : "", ...(files ? [up, file, sd || "", name || ""] : []),
+        ...(parts ? [div("head", el("p", { textContent: partsTitle }), all), ...ticks] : []), ...dest, word || "", again || "", warn ? el("p", { className: "warn", textContent: warn }) : "", bad,
+        div("row", btn("Cancel", () => done(null)), btn(yes, submit, "p")));
+      const close = box.remove, done = (v) => { ok(v); close(); };
+      box.remove = () => done(null);
+      if (!files) word?.focus();
+    });
+  }
+  // Covers the page while the device works on the file.
+  backupBusy(title) {
+    const say = el("p", { textContent: "Working…" });
+    const box = div("ov", el("div", { className: "dlg", role: "dialog", ariaModal: "true", ariaLabel: title, tabIndex: -1 }, el("h2", { textContent: title }), say, el("p", { textContent: "Do not change settings or switch the board off until this completes." })));
+    box.onkeydown = (e) => e.preventDefault();
+    this.app.append(box); box.firstChild.focus();
+    return { say: (t) => (say.textContent = t), close: () => box.remove() };
+  }
+  // The device of the open page, also if another one is chosen meanwhile.
+  backupSteps() { const entry = this.entry; return (action, more) => this.ws("backup", { entry_id: entry, action, ...more }); }
+  // Asks until the job is done; null when the device stays silent.
+  async backupWatch(step, busy) {
+    for (let fails = 0, start = Date.now(); Date.now() - start < 10 * 60 * 1000 && fails <= 40;) {
+      await new Promise((ok) => setTimeout(ok, 500));
+      try {
+        const d = await step("status"); fails = 0;
+        if (d.done || !d.working) return d;
+        busy.say(`Working… ${d.pct || 0}%`);
+      } catch { fails++; }
+    }
+    return null;
+  }
+  async backupExport() {
+    const step = this.backupSteps(); let busy;
+    try {
+      const st = await step("status");
+      const v = await this.backupForm({ title: "Export backup file", text: "Tick what the file should hold. Without the password nobody can read it, and it cannot be recovered.", partsTitle: "Parts", parts: st.offer, pw: true, repeat: true, pwMin: st.pwMin, card: st.card, yes: "Export" });
+      if (!v) return;
+      await step("export", { cats: v.cats, pw: v.pw, dest: v.dest });
+      busy = this.backupBusy("Exporting backup file");
+      const d = await this.backupWatch(step, busy);
+      if (!d?.good) throw new Error(d?.err || "no answer from the board");
+      if (d.sd) return this.note("Saved on the SD card: " + d.file);
+      const pieces = []; let off = 0;
+      for (;;) {
+        const r = await step("get", { off }), piece = Uint8Array.from(atob(r.data || ""), (c) => c.charCodeAt(0));
+        pieces.push(piece); off += piece.length;
+        busy.say(`Downloading… ${Math.min(100, Math.round((off * 100) / Math.max(1, d.size)))}%`);
+        if (r.eof || !piece.length) break;
+      }
+      if (off !== d.size) throw new Error("the download is incomplete");
+      const url = URL.createObjectURL(new Blob(pieces, { type: "application/octet-stream" })), link = el("a", { href: url, download: d.file });
+      this.app.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+      await step("export_done").catch(() => {});  // the file is saved; the device drops its own copy latest at the next job
+      this.note("Backup file saved: " + d.file);
+    } catch (e) { this.note(busy ? "Export failed: " + (e.message || e) : e, true); } finally { busy?.close(); }
+  }
+  async backupImport() {
+    const step = this.backupSteps(); let busy, applying = false;
+    try {
+      const st = await step("status"), files = st.card ? (await step("list")).files || [] : [];
+      const v = await this.backupForm({ title: "Import backup file", text: "Choose the file and type its password. The board checks the file first and shows what is inside.", files, pw: true, pwMin: st.pwMin, yes: "Check file" });
+      if (!v) return;
+      busy = this.backupBusy("Checking backup file");
+      if (v.file) {
+        const data = new Uint8Array(await v.file.arrayBuffer());
+        await step("put_begin", { size: data.length });
+        for (let off = 0; off < data.length; off += 900) {  // with the command around it a piece stays under the device's limit
+          const piece = data.subarray(off, off + 900);
+          await step("put", { off, data: btoa(String.fromCharCode(...piece)) });
+          busy.say(`Uploading… ${Math.round(((off + piece.length) * 100) / data.length)}%`);
+        }
+      }
+      await step("check", { pw: v.pw, src: v.src, name: v.name });
+      v.pw = "";
+      const d = await this.backupWatch(step, busy);
+      if (!d?.good) { await step("cancel").catch(() => {}); return this.note(d?.err || "No answer from the board", true); }
+      busy.close();
+      const count = { contacts: `${d.contacts} contacts`, channels: `${d.channels} channels` };
+      const pick = await this.backupForm({ title: "Import from this file?", text: `From ${d.origin}. The ticked parts replace what is on this board, then the board restarts.`, partsTitle: "In the file", parts: (d.found || []).map((c) => ({ ...c, sub: count[c.k] })),
+        warn: [d.warn, d.sameBoard ? "" : "Made on another kind of board: its pin and touch settings are left out."].filter(Boolean).join(" "), yes: "Import!" });
+      if (!pick) return void (await step("cancel"));
+      await step("apply", { cats: pick.cats });
+      applying = true; busy = this.backupBusy("Importing backup file");
+      const r = await this.backupWatch(step, busy);
+      if (r?.good) this.note("Import done, the board restarts");
+      else this.note(r?.err ? "Import failed: " + r.err : "No answer from the board: check it", true);
+    } catch (e) { this.note(applying ? "Import failed: " + (e.message || e) : e, true); } finally { busy?.close(); }
   }
 
   // --- sensors: values from the device, curves from what Home Assistant recorded ---

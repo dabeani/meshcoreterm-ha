@@ -395,6 +395,7 @@ PAGES: list[dict[str, Any]] = [
         sel("ui.ntp_sync_every", "NTP Sync every", [[0, "1h"], [1, "6h"], [2, "12h"], [3, "24h"], [4, "48h"], [5, "OneTime"]]),
         text("ui.ntp_tz", "NTP TimeZone", 63, place="UTC"), text("ui.ntp_host", "NTP Server", 63, place="pool.ntp.org"), info("NTP Status", "status.ntpStatus"), head("Local Time"), {"t": "now", "l": "Browser Time", "n": ""},
     ]},
+    {"id": "backup", "title": "Backup", "sub": "Export and import a backup file", "group": "Maintenance", "n": "ui.backup_file", "rows": []},
     {"id": "update", "title": "Update", "sub": "New firmware from GitHub releases", "group": "Maintenance", "n": "ui.fwupd_supported", "rows": [
         head("Online update"),
         note("What it does", "Finds new stable MC-Term releases on GitHub (github.com/dabeani/meshcoreterm) for this board and installs them over WiFi. Your data is saved first and kept."),

@@ -51,6 +51,7 @@ ACTIONS = (
     "usepath", "zeroping", "contact_sf", "discover", "regions", "lock_preview", "channels24", "update",
 )  # fmt: skip
 
+BACKUP_ACTIONS = ("status", "list", "export", "get", "export_done", "put_begin", "put", "check", "apply", "cancel")
 LAYOUT = ("folder_add", "folder_rename", "folder_delete", "folder_move", "folder_set", "order")
 
 
@@ -65,7 +66,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
     )
     frontend.add_extra_js_url(hass, await _module_url(hass))
     await async_update_panel(hass)
-    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact, ws_alarm, ws_folder, ws_trace, ws_read_out):
+    for command in (ws_boards, ws_pages, ws_messages, ws_subscribe, ws_send, ws_read, ws_set, ws_action, ws_delete, ws_channel, ws_options, ws_known, ws_contact, ws_alarm, ws_folder, ws_trace, ws_read_out, ws_backup):
         websocket_api.async_register_command(hass, command)
 
 
@@ -460,3 +461,28 @@ async def ws_channel(hass: HomeAssistant, connection: websocket_api.ActiveConnec
         case action if action in LAYOUT:
             await hub.edit_layout(action, msg["name"], msg["folder"], msg["up"], msg["title"])
     connection.send_result(msg["id"], result)
+
+
+# No checks on the values of the password and the file pieces: Home Assistant logs a value that fails one.
+@websocket_api.require_admin
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "mcterm/backup",
+        vol.Required("entry_id"): str,
+        vol.Required("action"): vol.In(BACKUP_ACTIONS),
+        vol.Optional("cats"): str,
+        vol.Optional("pw"): str,
+        vol.Optional("dest"): vol.In(("download", "sd")),
+        vol.Optional("src"): vol.In(("upload", "sd")),
+        vol.Optional("name"): str,
+        vol.Optional("size"): int,
+        vol.Optional("off"): int,
+        vol.Optional("data"): str,
+    }
+)
+@websocket_api.async_response
+async def ws_backup(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]) -> None:
+    """The backup file of a device: export, upload, check and import."""
+    hub = _hub(hass, connection, msg["entry_id"])
+    fields = {k: v for k, v in msg.items() if k not in ("id", "type", "entry_id", "action")}
+    connection.send_result(msg["id"], await hub.backup(msg["action"], fields))
