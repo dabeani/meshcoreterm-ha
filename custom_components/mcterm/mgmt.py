@@ -396,7 +396,9 @@ PAGES: list[dict[str, Any]] = [
         sel("ui.sync_prio1", "Sync Prio1", CLOCK), sel("ui.sync_prio2", "Sync Prio2", CLOCK), sel("ui.sync_prio3", "Sync Prio3", CLOCK),
         sel("ui.ui_clock_12h", "Clock", [[0, "24h"], [1, "12h"]]), sel("ui.ui_date_order", "Date Order", [[1, "Y-M-D"], [2, "D.M.Y"], [3, "M/D/Y"]]),
         sel("ui.ntp_sync_every", "NTP Sync every", [[0, "1h"], [1, "6h"], [2, "12h"], [3, "24h"], [4, "48h"], [5, "OneTime"]]),
-        text("ui.ntp_tz", "NTP TimeZone", 63, place="UTC"), text("ui.ntp_host", "NTP Server", 63, place="pool.ntp.org"), info("NTP Status", "status.ntpStatus"), head("Local Time"), {"t": "now", "l": "Browser Time", "n": ""},
+        text("ui.ntp_tz", "NTP TimeZone", 63, place="UTC"), text("ui.ntp_host", "NTP Server", 63, place="pool.ntp.org"), info("NTP Status", "status.ntpStatus"),
+        sel("ui.mesh_clock", "Mesh Clock", [[0, "Off"], [1, "Radio"], [2, "Mesh"]], needs="?ui.mesh_clock"), info("Mesh Clock Trim", "status.meshClock", needs="?ui.mesh_clock"),
+        head("Local Time"), {"t": "now", "l": "Browser Time", "n": ""},
     ]},
     {"id": "backup", "title": "Backup", "sub": "Export and import a backup file", "group": "Maintenance", "n": "ui.backup_file", "rows": []},
     {"id": "update", "title": "Update", "sub": "New firmware from GitHub releases", "group": "Maintenance", "n": "ui.fwupd_supported", "rows": [

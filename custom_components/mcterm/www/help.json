@@ -553,8 +553,8 @@
     "How strong and how clear the last packet was. > opens a live graph (4 samples a second, last 16 s; the same in the WebUI, where a tap on the graph closes it)."
    ],
    [
-    "Frequency view",
-    "WebUI, Wio-LR2021 Dev Kit: which frequencies around your channel are busy. Near = 41 steps of your bandwidth, Wide = 10 MHz to each side, 2.4 GHz = 2400 to 2484 MHz. Bars: the newest pass; yellow line: the highest level seen; red: your channel; below, the passes over time. The radio leaves your channel for about 20 milliseconds at a time while the view is open (the header shows the share), so a packet can be missed; close it when you are done."
+    "Airview: Frequencies",
+    "WebUI, Wio-LR2021 Dev Kit: the button Frequencies in Airview shows which frequencies around your channel are busy. Simple = 10 MHz to each side with a sentence; Advanced = Near (41 steps of your bandwidth), Wide (10 MHz to each side), 2.4 GHz (2400 to 2484 MHz), with the highest level seen (yellow) and the passes over time. Red: your channel. The radio leaves your channel for about 20 to 30 milliseconds at a time while it is open (Advanced shows the share), so a packet can be missed; close it when you are done."
    ],
    [
     "TX / RX Air",
@@ -717,6 +717,14 @@
    [
     "NTP Status",
     "Last successful NTP sync or the reason it did not work."
+   ],
+   [
+    "Mesh Clock",
+    "Wio-LR2021 Dev Kit: keeps the clock at the right speed between syncs. Radio = measured against the radio chip's oscillator, Mesh = also against the radios heard directly (five needed), Off = no correction. It never sets the time and never jumps."
+   ],
+   [
+    "Mesh Clock Trim",
+    "The correction in use in ppm and where it comes from; 'measuring' during the first five minutes."
    ]
   ]
  },
