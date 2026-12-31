@@ -373,7 +373,7 @@ class McTermClient:
             self.tools.update({k: frame.get(k) or {} for k in ("trace", "disc", "ping")})
             self._on_change({"tools"})
         elif event == "region_disc":
-            self.tools["regions"] = {k: frame.get(k) for k in ("state", "repeaters", "answered", "names")}
+            self.tools["regions"] = {k: frame.get(k) for k in ("state", "repeaters", "answered", "names", "addAll")}
             self._on_change({"tools"})
         elif event == "readack":
             self._on_read(str(frame.get("kind")), str(frame.get("key") or ""))

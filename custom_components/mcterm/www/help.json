@@ -87,7 +87,7 @@
    ],
    [
     "Disp. Timeout",
-    "The screen turns off after this idle time (Disabled, 15 s to 5 min, the same choices in the WebUI; another stored value, e.g. from a backup, shows in seconds and the next tap goes to the next larger choice). Any touch wakes it; Cardputer-Adv: Ctrl+L wakes it, Alt+L locks or unlocks (any other key does nothing while dark). What it shows meanwhile is set by Screen Saver (next row)."
+    "The screen turns off after this idle time (Disabled, 15 s to 5 min, the same choices in the WebUI; another stored value, e.g. from a backup, shows in seconds and the next tap goes to the next larger choice). Any touch wakes it; Cardputer-Adv: any key wakes it and does nothing else (locked, the lock screen shows); Alt+L wakes and unlocks, and on a lit, unlocked screen it locks and turns the screen off. What it shows meanwhile is set by Screen Saver (next row)."
    ],
    [
     "Screen Saver",
@@ -671,7 +671,7 @@
    ],
    [
     "Scopes",
-    "A scope ties a channel message to a region: only repeaters of that region repeat it, the rest of the mesh stays quiet. Edit > Scan asks the repeaters in direct range (those that answer the scan, and those heard directly in the last 24 h) which regions they serve; add one with a tap. WebUI: Add Scope and Discover Regions on this page."
+    "A scope ties a channel message to a region: only repeaters of that region repeat it, the rest of the mesh stays quiet. Edit > Scan asks the repeaters in direct range (those that answer the scan, and those heard directly in the last 24 h) which regions they serve; add one with a tap, or all new ones with the row All new (shown from two new regions on). WebUI: Add Scope and Discover Regions on this page."
    ],
    [
     "Default Scope",

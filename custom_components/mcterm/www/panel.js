@@ -94,6 +94,25 @@ const btn = (text, onclick, cls = "", more = {}) => el("button", { type: "button
 const div = (cls, ...kids) => el("div", { className: cls }, ...kids);
 const STATE = { Enabled: "on", Disabled: "off" };   // look of a switch, see .kc select in the style
 const badge = (cls, text, title) => el("span", { className: "b " + cls, textContent: text, title });
+// An age that counts on by itself: the page's clock rewrites it from the time it stands for (see ages()).
+const aging = (node, seen, zero = "now", tail = "") => { node.classList.add("agl"); Object.assign(node.dataset, { seen, zero, tail }); return node; };
+const ageText = (seen, zero, tail) => span(Math.max(0, now() - seen)).replace("now", zero) + tail;
+// The same rows in a new order (a contact heard again goes to the top): each row slides fast to its new place.
+// `draw` replaces the rows; rows carry their key in data-k. Rows that come or go change the list at once.
+const slide = (box, draw) => {
+  const was = new Map([...box.children].filter((n) => n.dataset.k).map((n) => [n.dataset.k, n.getBoundingClientRect().top])), old = [...was.keys()];
+  draw();
+  const keys = [...box.children].map((n) => n.dataset.k).filter(Boolean);
+  if (keys.length !== old.length || keys.join() === old.join() || !keys.every((k) => was.has(k)) || document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const n of box.children) {
+    if (!n.dataset.k) continue;
+    const d = Math.max(-innerHeight, Math.min(innerHeight, was.get(n.dataset.k) - n.getBoundingClientRect().top));
+    if (Math.abs(d) < 1) continue;
+    Object.assign(n.style, { transition: "none", transform: `translateY(${d}px)`, position: d > 0 ? "relative" : "", zIndex: d > 0 ? "1" : "" });   // the row on its way up passes over the others
+    requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(n.style, { transition: "transform .22s ease-out", transform: "" })));
+    n.addEventListener("transitionend", () => Object.assign(n.style, { transition: "", position: "", zIndex: "" }), { once: true });
+  }
+};
 // Arrow and folder, closed or open
 const folderIcon = (open) => el("span", { className: "fi", innerHTML: `<svg viewBox="0 0 30 16" fill="#c8ced8" stroke="#c8ced8" stroke-linejoin="round" aria-hidden="true">${open
   ? '<path d="M1 6h9l-4.5 5z"/><path d="M14 13V3h5l2 2h6v2" fill="none" stroke-width="1.5"/><path d="M17 8h12l-3 6H14z"/>'
@@ -177,8 +196,9 @@ class McTermPanel extends HTMLElement {
   }
   free = () => { clearTimeout(this.heldT); const list = this.held || []; this.held = null; for (const e of list) this.event(e); };
   up = () => { if (this.held) { clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 60); } };  // the click comes right after
-  connectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.addEventListener(x, this.up, true); if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); }
-  disconnectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.removeEventListener(x, this.up, true); clearInterval(this.clock); clearTimeout(this.lateT); this.conn?.removeEventListener("ready", this.resume); this.conn = null; this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
+  connectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.addEventListener(x, this.up, true); if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); this.ageClock = setInterval(() => this.ages(), 5000); }
+  ages() { for (const x of this.shadowRoot?.querySelectorAll(".agl") || []) { const t = ageText(+x.dataset.seen, x.dataset.zero, x.dataset.tail); if (x.textContent !== t) x.textContent = t; } }
+  disconnectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.removeEventListener(x, this.up, true); clearInterval(this.clock); clearInterval(this.ageClock); clearTimeout(this.lateT); this.conn?.removeEventListener("ready", this.resume); this.conn = null; this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
   // The browser was away (phone asleep, Home Assistant restarted): events that were missed do not come again.
   resume = () => this.catchUp(0);
   async catchUp(n) {
@@ -424,7 +444,7 @@ class McTermPanel extends HTMLElement {
   badges(c) {
     const age = c.seen > 1577836800 ? Math.max(0, now() - c.seen) : null, fixed = c.type === 2 || c.type === 3, on = age != null && age <= ONLINE[this.board.online_idx] * 3600;
     const mail = this.mails?.has(c.pubKey.slice(0, 16).toLowerCase()) ? el("span", { className: "b ur", title: "Unread DM" }, icon(MAIL)) : null;
-    return [mail, c.on ? null : badge("ha", "HA", "Only in Home Assistant, not in the list of the device"), age == null ? null : badge("ag" + (fixed ? (on ? " on" : " no2") : ""), span(age), "Last heard " + this.stamp(c.seen)),
+    return [mail, c.on ? null : badge("ha", "HA", "Only in Home Assistant, not in the list of the device"), age == null ? null : aging(badge("ag" + (fixed ? (on ? " on" : " no2") : ""), span(age), "Last heard " + this.stamp(c.seen)), c.seen),
       c.advSf ? badge("sf", this.sfName(c.advSf), "Last advert received on " + this.sfText(c.advSf)) : null, this.via(c), point(c.gps) ? badge("gp", "GPS") : null, +c.favorite ? badge("fv", "FAV") : (c.telemetry || "").includes("Y") ? badge("tl", "TEL") : null, badge("t" + c.type, TYPE[c.type] || "?")];
   }
   unreadDms() { this.mails = new Set([...this.history.values()].filter((m) => m.kind === "dm" && m.unread).map((m) => m.key)); }
@@ -470,14 +490,14 @@ class McTermPanel extends HTMLElement {
       head.textContent = this.ctFolders && !this.query.trim() ? "Folders " + folders.length : "Contacts " + (this.query.trim() ? people : rows.reduce((n, r) => n + (r.list ? r.list.length : r.inside ? 0 : 1), 0));
       const none = this.query.trim() ? "No matching contacts" : this.ctFolders ? "No folder yet: make one in Mgmt > Contacts > Folders" : this.sort === 5 ? "No offline repeaters" : this.board.contacts.length + this.known.size && !this.kinds.size ? "All contacts are in folders" : "No contacts";
       const top = box.scrollTop;
-      box.replaceChildren(...rows.slice(0, this.limit).map((r) => {
+      slide(box, () => box.replaceChildren(...rows.slice(0, this.limit).map((r) => {
         if (r.list) {
           const open = this.opened.has(r.id), mail = r.list.some((c) => this.mails.has(c.pubKey.slice(0, 16).toLowerCase()));
-          return el("button", { type: "button", className: "lr fo", ariaExpanded: String(open), onclick: () => toggle(r.id) }, folderIcon(open), el("span", { className: "nm w", textContent: r.name }), el("span", { className: "bgs" }, mail ? el("span", { className: "b ur", title: "Unread DM" }, icon(MAIL)) : null, el("span", { className: "u", textContent: r.list.length || "empty" })));
+          return el("button", { type: "button", className: "lr fo", "data-k": "f" + r.id, ariaExpanded: String(open), onclick: () => toggle(r.id) }, folderIcon(open), el("span", { className: "nm w", textContent: r.name }), el("span", { className: "bgs" }, mail ? el("span", { className: "b ur", title: "Unread DM" }, icon(MAIL)) : null, el("span", { className: "u", textContent: r.list.length || "empty" })));
         }
         const c = r.c, d = this.sort === 3 && here && point(c.gps) ? badge("gp", far(here, point(c.gps)).toFixed(1) + " km") : null;
-        return el("button", { type: "button", className: "lr" + (r.inside ? " in" : ""), onclick: () => { this.trail = []; this.person = c.pubKey; this.renderMain(); } }, el("span", { className: "nm", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), r.place ? placeTag(r.place) : el("span", { className: "id", textContent: this.short(c) }), el("span", { className: "bgs" }, d, ...this.badges(c)));
-      }), rows.length > this.limit ? div("emp", btn(`Show more (${rows.length - this.limit})`, () => { this.limit += FIRST; this.fill(); })) : rows.length ? "" : div("emp", none));
+        return el("button", { type: "button", className: "lr" + (r.inside ? " in" : ""), "data-k": c.pubKey, onclick: () => { this.trail = []; this.person = c.pubKey; this.renderMain(); } }, el("span", { className: "nm", style: "color:" + this.tint(c.name), textContent: this.nameOf(c) }), r.place ? placeTag(r.place) : el("span", { className: "id", textContent: this.short(c) }), el("span", { className: "bgs" }, d, ...this.badges(c)));
+      }), rows.length > this.limit ? div("emp", btn(`Show more (${rows.length - this.limit})`, () => { this.limit += FIRST; this.fill(); })) : rows.length ? "" : div("emp", none)));
       box.scrollTop = top;
     };
     const off = { disabled: !this.canEdit, title: this.canEdit ? "" : this.why };
@@ -524,7 +544,7 @@ class McTermPanel extends HTMLElement {
           if (v !== null && (await this.act("action", { name: "set_path", value: c.pubKey, extra: v }, "Path saved"))) this.redraw(c);
         })] : []), out.length || !adv.length ? this.wayButton("Show Path on Map", here, out, p) : this.wayButton("Show Path on Map", p, adv, here), tools ? edit("Custom Trace", () => this.customTrace(c.type === 2 ? [c.pubKey] : [])) : null), results,
         ...(tools && b.sfs.length ? [sh("LoRa SF"), sfBox] : []),
-        sh("Timing"), kv("Last Seen", c.seen > 1577836800 ? span(Math.max(0, now() - c.seen)).replace("now", "0m") + " ago" : "--"), c.seen > 0 && (c.type === 2 || c.type === 3) ? kv("Status", on ? `Online (heard within ${span2})` : `Offline (not heard for ${span2})`) : null,
+        sh("Timing"), kv("Last Seen", c.seen > 1577836800 ? aging(el("span", { className: "kv", textContent: ageText(c.seen, "0m", " ago") }), c.seen, "0m", " ago") : "--"), c.seen > 0 && (c.type === 2 || c.type === 3) ? kv("Status", on ? `Online (heard within ${span2})` : `Offline (not heard for ${span2})`) : null,
         ...(p ? [sh("Location"), kv("Coordinates", p.map((x) => x.toFixed(5)).join(", ")), dist ? kv("Distance from me", dist) : null, div("ab", el("a", { href: `https://www.openstreetmap.org/?mlat=${p[0]}&mlon=${p[1]}#map=14/${p[0]}/${p[1]}`, target: "_blank", rel: "noreferrer", style: "font-size:11px;color:#4fc3f7", textContent: "Open in OpenStreetMap ↗" })), mini] : []),
         ...(c.telemetry ? [sh("Telemetry"), kv("Battery", tele("B")), kv("Location", tele("L")), kv("Environment", tele("E")), tools ? ab(edit(["B", "L", "E"].some(has) ? "Disable Tperm" : "Enable Tperm", () => done("tperm", "Saved"))) : null] : []),
         ...(c.type === 1 && c.on ? [sh("Remote CLI"), kv("Run commands here", +c.rcli ? "allowed" : "off"), tools ? ab(edit(+c.rcli ? "Block remote CLI" : "Allow remote CLI", () => { const go = () => done("rcli", "Saved"); +c.rcli ? go() : this.confirm("Allow remote CLI", `Allow ${this.nameOf(c)} to run commands on this device over the radio?`, "Allow", go); })) : null] : []),
@@ -1125,8 +1145,9 @@ class McTermPanel extends HTMLElement {
     const field = (placeholder, max) => el("input", { maxLength: max, placeholder, ariaLabel: placeholder, autocomplete: "off", spellcheck: false, ...off }), name = field("channel name (#tag or private)", 31), key = field("secret key (base64 / hex)", 64), joined = field("channel name", 31);
     const add = async (n, k, ...used) => { try { const got = await this.ws("channel", { entry_id: this.entry, action: "add", name: n, key: k }); for (const x of used) x.value = ""; this.note("Channel added: " + got); } catch (e) { this.note(e, true); } };
     const found = div(""), regions = () => {
-      const r = b.results?.regions || {}, have = new Set(b.regions.map((x) => x.replace(/^#/, "").toLowerCase()));
+      const r = b.results?.regions || {}, have = new Set(b.regions.map((x) => x.replace(/^#/, "").toLowerCase())), fresh = (r.names || []).filter((n) => !have.has(n.replace(/^#/, "").toLowerCase()));
       if (r.state) found.replaceChildren(div("hlp", { 1: "Scanning for repeaters...", 2: `Asking ${+r.repeaters || 0} repeaters (${+r.answered || 0} answered)...`, 3: `Done: ${+r.repeaters || 0} repeaters, ${+r.answered || 0} answered` }[r.state] || "Discovery failed"),
+        ...(r.addAll && fresh.length > 1 ? [this.line("All new", el("span", { className: "kv", textContent: fresh.length + " regions" }), btn("Add all", () => this.act("channel", { action: "region_add_all" }, "Scopes added"), "p", off))] : []),
         ...(r.names || []).map((n) => this.line("Region", el("span", { className: "kv", textContent: n }), have.has(n.replace(/^#/, "").toLowerCase()) ? el("span", { className: "u", textContent: "added" }) : btn("Add", () => this.act("channel", { action: "region_add", name: n }, "Scope added"), "p", off))));
     };
     this.drawTools.add(regions); regions();

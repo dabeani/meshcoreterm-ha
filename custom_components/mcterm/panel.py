@@ -427,7 +427,7 @@ async def ws_alarm(hass: HomeAssistant, connection: websocket_api.ActiveConnecti
     {
         vol.Required("type"): "mcterm/channel",
         vol.Required("entry_id"): str,
-        vol.Required("action"): vol.In(("add", "delete", "scope", "sf", "region_add", "region_delete", *LAYOUT)),
+        vol.Required("action"): vol.In(("add", "delete", "scope", "sf", "region_add", "region_add_all", "region_delete", *LAYOUT)),
         vol.Optional("name", default=""): str,
         vol.Optional("key", default=""): str,
         vol.Optional("scope", default=""): str,
@@ -453,6 +453,8 @@ async def ws_channel(hass: HomeAssistant, connection: websocket_api.ActiveConnec
             await hub.set_channel_sf(msg["name"], msg["sf"])
         case "region_add":
             await hub.add_region(msg["name"])
+        case "region_add_all":
+            await hub.add_all_regions()
         case "region_delete":
             await hub.delete_region(msg["name"])
         case action if action in LAYOUT:

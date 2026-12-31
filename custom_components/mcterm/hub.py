@@ -1085,6 +1085,10 @@ class McTermHub:
             raise ServiceValidationError(f"The region needs 1 to {MAX_REGION} characters")
         await self._channel_command("region_add", name=region)
 
+    async def add_all_regions(self) -> None:
+        """Add every region the last discovery found and the board does not have yet."""
+        await self._channel_command("region_add_all")
+
     async def delete_region(self, region: str) -> None:
         """Remove a region; channels that use it fall back to the default."""
         if region not in self.client.regions:
