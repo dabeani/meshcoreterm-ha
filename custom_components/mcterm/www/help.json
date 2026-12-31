@@ -422,7 +422,7 @@
    ],
    [
     "Transfer modulation",
-    "WebUI: LoRa (default, longest range), or faster with less range: FLRC (260, 650, 1300 kbit/s), FSK (250, 1000 kbit/s) or O-QPSK (250 kbit/s). Used only when neither board is set to LoRa: the sender decides which kind; of two rates of a kind the slower one. If it does not get through, the file is offered again over LoRa, and the next transfers to this contact start with LoRa until it is tried again.",
+    "WebUI: LoRa (default, longest range), or faster with less range: FLRC (260, 650, 1300, 2600 kbit/s; 2600 is the widest and has the least range), FSK (250, 1000 kbit/s) or O-QPSK (250 kbit/s). Used only when neither board is set to LoRa: the sender decides which kind; of two rates of a kind the slower one. If it does not get through, the file is offered again over LoRa, and the next transfers to this contact start with LoRa until it is tried again.",
     "ui.pic_available"
    ],
    [
@@ -551,6 +551,10 @@
    [
     "Last RSSI / SNR",
     "How strong and how clear the last packet was. > opens a live graph (4 samples a second, last 16 s; the same in the WebUI, where a tap on the graph closes it)."
+   ],
+   [
+    "Frequency view",
+    "WebUI, Wio-LR2021 Dev Kit: which frequencies around your channel are busy. Near = 41 steps of your bandwidth, Wide = 10 MHz to each side, 2.4 GHz = 2400 to 2484 MHz. Bars: the newest pass; yellow line: the highest level seen; red: your channel; below, the passes over time. The radio leaves your channel for about 20 milliseconds at a time while the view is open (the header shows the share), so a packet can be missed; close it when you are done."
    ],
    [
     "TX / RX Air",
