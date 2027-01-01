@@ -11,6 +11,7 @@ import hashlib
 import json
 import logging
 import re
+import time
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -850,6 +851,8 @@ class McTermHub:
         node, ui = shown(self.client.node, self.client.ui)
         ui = {**ui, "msg_newest_top": int(self.newest_top), "backup_file": int(bool(self.backup_file)), "backup_card": int(bool(self.backup_file.get("card")))}
         status = readings(self.client.node, self.client.ui, self.client.status, self.id_bytes)
+        if status.get("nowTs") and self.client.now_at:  # the device tells its time now and then: count on from there
+            status["nowTs"] = int(status["nowTs"]) + int(time.monotonic() - self.client.now_at)
         return {"node": node, "ui": ui, "ha": self.alarm.settings, "status": status, "presets": self.client.presets, "blocked": self.client.blocked}
 
     async def action(self, name: str, value: str, extra: str = "") -> dict[str, Any] | list[Any] | None:
@@ -913,10 +916,15 @@ class McTermHub:
         """One step of the backup file (Mgmt > Backup). The device builds, checks and applies it; here its bytes pass
         through. The fields hold the password and the file: never log them. Errors are the device's own words."""
         self._require(ACCESS_FULL)
-        try:
-            answer = await self.client.command("bakfile", action=action, **fields)
-        except McTermError as err:
-            raise HomeAssistantError(str(err)) from err
+        for attempt in range(4):
+            try:
+                answer = await self.client.command("bakfile", action=action, **fields)
+                break
+            except McTermError as err:
+                # A file piece the device refuses for lack of memory at that moment: nothing was read or written, ask again.
+                if attempt == 3 or action not in ("get", "put") or "Not enough memory" not in str(err):
+                    raise HomeAssistantError(str(err)) from err
+                await asyncio.sleep(0.5)
         return {k: v for k, v in answer.items() if k not in ("ev", "id", "ok")}
 
     async def trace_route(self, keys: list[str], back: bool, force: bool) -> None:

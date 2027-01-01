@@ -197,7 +197,9 @@ class McTermPanel extends HTMLElement {
   free = () => { clearTimeout(this.heldT); const list = this.held || []; this.held = null; for (const e of list) this.event(e); };
   up = () => { if (this.held) { clearTimeout(this.heldT); this.heldT = setTimeout(this.free, 60); } };  // the click comes right after
   connectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.addEventListener(x, this.up, true); if (this._hass && this.app && !this.unsub) this.load(); this.clock = setInterval(() => this.board && this.renderBar(), 20000); this.ageClock = setInterval(() => this.ages(), 5000); }
-  ages() { for (const x of this.shadowRoot?.querySelectorAll(".agl") || []) { const t = ageText(+x.dataset.seen, x.dataset.zero, x.dataset.tail); if (x.textContent !== t) x.textContent = t; } }
+  ages() { for (const x of this.shadowRoot?.querySelectorAll(".agl") || []) { const t = ageText(+x.dataset.seen, x.dataset.zero, x.dataset.tail); if (x.textContent !== t) x.textContent = t; }
+    const now = this.rows?.querySelector?.('[data-live="status.nowTs"]'); if (now) now.textContent = this.read("status.nowTs");
+  }
   disconnectedCallback() { for (const x of ["pointerup", "pointercancel"]) window.removeEventListener(x, this.up, true); clearInterval(this.clock); clearInterval(this.ageClock); clearTimeout(this.lateT); this.conn?.removeEventListener("ready", this.resume); this.conn = null; this.gen = (this.gen || 0) + 1; this.unsub?.(); this.unsub = null; }
   // The browser was away (phone asleep, Home Assistant restarted): events that were missed do not come again.
   resume = () => this.catchUp(0);
@@ -923,7 +925,10 @@ class McTermPanel extends HTMLElement {
   read(path) {
     const v = this.value(path);
     if (v == null || v === "") return "--";
-    if (path === "status.nowTs") return this.stamp(v);
+    if (path === "status.nowTs") {   // the value comes now and then: count on from its arrival
+      if (v !== this.nowSeen) { this.nowSeen = v; this.nowAt = Date.now(); }
+      return this.stamp(+v + Math.floor((Date.now() - this.nowAt) / 1000));
+    }
     return ["wifiConnected", "bleConnected", "wifiHasIp", "sleepInhibited"].some((k) => path.endsWith(k)) ? (+v ? "Yes" : "No") : path.endsWith("BudgetPct") ? v + " %" : String(v);
   }
   line(label, ...kids) { return div("kr", el("div", { className: "kk", textContent: label }), div("kc", ...kids)); }

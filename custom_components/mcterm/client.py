@@ -100,6 +100,7 @@ class McTermClient:
         self.last_error = ""
         self.hardware_id = ""
         self.status: dict[str, Any] = {}
+        self.now_at = 0.0  # when the device last told its time (monotonic), 0 = not yet
         self.node: dict[str, Any] = {}
         self.ui: dict[str, Any] = {}
         self.channels: list[dict[str, Any]] = []
@@ -423,6 +424,8 @@ class McTermClient:
     def _apply(self, key: str, payload: dict[str, Any], live: bool) -> None:
         if key == "status":
             self.status.update({k: v for k, v in payload.items() if k not in STATUS_SECRET})
+            if payload.get("nowTs"):
+                self.now_at = time.monotonic()
         elif key == "settings":
             if not live and payload.get("node") and payload.get("ui"):  # the whole list: what the firmware no longer has goes
                 self.node, self.ui = {}, {}

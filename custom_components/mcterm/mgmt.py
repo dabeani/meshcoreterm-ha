@@ -446,7 +446,6 @@ _EXTRA = {
     "ui": {"ha_access", "map_tile_host", "msf_state1", "msf_state2", "msf_state3", "msf_advert_ms", "msf_b2_state", "sd_card_state",
            "sec_lock_type", "cov_connection", "mqtt_slots", "pic_target_key", *(f"mqtt_s{i}_preset" for i in range(1, 7))},
 }
-_ACCESS = {"ui.ha_access_text"}
 
 
 def _kept(group: str) -> frozenset[str]:

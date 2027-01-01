@@ -84,7 +84,6 @@ SETTINGS = (
     Setting("node", "tracking_enabled", "switch", "Position tracking"),
     Setting("node", "tele_refresh_s", "number", "Sensor refresh", high=3600, unit="s"),
 )  # fmt: skip
-BY_KEY = {s.key: s for s in SETTINGS}
 
 
 class McTermSettingEntity(McTermEntity):
